@@ -1,3 +1,6 @@
+
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
@@ -8,52 +11,115 @@ class OutfitService {
 
   OutfitService(this._firestore);
 
+  static const List<String> _categories = [
+    'casual',
+    'formal',
+    'korean',
+    'sporty',
+    'streetwear',
+  ];
+
   Stream<List<OutfitItem>> getOutfits({
     required String gender,
     required String type,
   }) {
+    final normalizedGender =
+    gender.trim().toLowerCase() == 'male'
+        ? 'Male'
+        : 'Female';
+
+    final normalizedType = type.trim().toLowerCase();
+
     debugPrint('========== OUTFIT DEBUG ==========');
-    debugPrint('Requested gender: $gender');
-    debugPrint('Requested type: $type');
+    debugPrint('Gender: $normalizedGender');
+    debugPrint('Type: $normalizedType');
 
-    return _firestore
-        .collection('casual_01')
-        .snapshots().map((snapshot) {
-      debugPrint('Total Firestore documents: ${snapshot.docs.length}');
+    final controller = StreamController<List<OutfitItem>>();
 
-      final outfits = snapshot.docs.map((doc) {
-        final data = doc.data();
+    final Map<String, List<OutfitItem>> categoryData = {};
 
-        debugPrint('Document ID: ${doc.id}');
-        debugPrint('Data: $data');
+    final Set<String> loadedCategories = {};
 
-        return OutfitItem.fromFirestore(doc.id, data);
-      }).toList();
+    final List<StreamSubscription> subscriptions = [];
 
-      final filtered = outfits.where((outfit) {
-        final matchesGender =
-            outfit.gender.trim().toLowerCase() ==
-                gender.trim().toLowerCase();
+    for (final category in _categories) {
+      final subscription = _firestore
+          .collection('outfits')
+          .doc(category)
+          .collection(normalizedGender)
+          .snapshots()
+          .listen(
+            (snapshot) {
+          debugPrint('CATEGORY: $category');
+          debugPrint('DOCUMENT COUNT: ${snapshot.docs.length}');
 
-        final matchesType =
-            outfit.type.trim().toLowerCase() ==
-                type.trim().toLowerCase();
+          final outfits = snapshot.docs.map((doc) {
+            final data = doc.data();
 
-        final active = outfit.isActive;
+            debugPrint('DOCUMENT ID: ${doc.id}');
+            debugPrint('IMAGE URL: ${data['imageURL']}');
+            debugPrint('GENDER: ${data['gender']}');
+            debugPrint('TYPE: ${data['type']}');
+            debugPrint('ACTIVE: ${data['isActive']}');
 
-        debugPrint(
-          '${outfit.id}: gender=$matchesGender, '
-              'type=$matchesType, active=$active, '
-              'imageUrl=${outfit.imageURL}',
-        );
+            return OutfitItem.fromFirestore(
+              doc.id,
+              data,
+            );
+          }).where((outfit) {
+            final matchesGender =
+                outfit.gender.trim().toLowerCase() ==
+                    normalizedGender.toLowerCase();
 
-        return matchesGender && matchesType && active;
-      }).toList();
+            final matchesType =
+                outfit.type.trim().toLowerCase() ==
+                    normalizedType;
 
-      debugPrint('Filtered outfits: ${filtered.length}');
-      debugPrint('==================================');
+            final isActive = outfit.isActive;
 
-      return filtered;
-    });
+            return matchesGender &&
+                matchesType &&
+                isActive;
+          }).toList();
+
+          categoryData[category] = outfits;
+          loadedCategories.add(category);
+
+          if (loadedCategories.length == _categories.length) {
+            final allOutfits = <OutfitItem>[];
+
+            for (final categoryName in _categories) {
+              allOutfits.addAll(
+                categoryData[categoryName] ?? [],
+              );
+            }
+
+            debugPrint('TOTAL OUTFITS: ${allOutfits.length}');
+            debugPrint('==================================');
+
+            controller.add(allOutfits);
+          }
+        },
+        onError: (error, stackTrace) {
+          debugPrint(
+            'OUTFIT ERROR ($category): $error',
+          );
+
+          if (!controller.isClosed) {
+            controller.addError(error, stackTrace);
+          }
+        },
+      );
+
+      subscriptions.add(subscription);
+    }
+
+    controller.onCancel = () async {
+      for (final subscription in subscriptions) {
+        await subscription.cancel();
+      }
+    };
+
+    return controller.stream;
   }
 }

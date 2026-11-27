@@ -1,3 +1,4 @@
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
@@ -6,6 +7,7 @@ import '../../../../../data/models/outfit_item_model.dart';
 import '../../../auth/widgets/fashion_background.dart';
 import '../../widgets/outfit_detail_page.dart';
 import '../../widgets/outfit_grid_card.dart';
+
 class StyledForYouPage extends StatefulWidget {
   final String gender;
   final String? initialCategory;
@@ -25,26 +27,33 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
   static const Color espresso = Color(0xFF29211F);
   static const Color secondaryText = Color(0xFF796B65);
 
-  final List<String> categories = [
+  static const List<String> categories = [
     'All',
     'Casual',
+    'Formal',
     'Korean',
     'Streetwear',
-    'Formal',
-    'Minimal',
-    'Vintage',
+    'Sporty',
   ];
 
   late String selectedCategory;
   late final OutfitService _outfitService;
+  late final Stream<List<OutfitItem>> _outfitsStream;
 
   @override
   void initState() {
     super.initState();
 
-    selectedCategory = widget.initialCategory ?? 'All';
+    selectedCategory = categories.contains(widget.initialCategory)
+        ? widget.initialCategory!
+        : 'All';
 
     _outfitService = OutfitService(FirebaseFirestore.instance);
+
+    _outfitsStream = _outfitService.getOutfits(
+      gender: widget.gender,
+      type: 'styled_for_you',
+    );
   }
 
   void _goBack() {
@@ -55,8 +64,10 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) =>
-            OutfitDetailPage(outfit: outfit, categoryName: outfit.category),
+        builder: (_) => OutfitDetailPage(
+          outfit: outfit,
+          categoryName: outfit.category,
+        ),
       ),
     );
   }
@@ -72,7 +83,9 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.85),
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFFE8DAD5)),
+              border: Border.all(
+                color: const Color(0xFFE8DAD5),
+              ),
             ),
             child: IconButton(
               onPressed: _goBack,
@@ -121,7 +134,7 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         scrollDirection: Axis.horizontal,
         itemCount: categories.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 9),
+        separatorBuilder: (_, _) => const SizedBox(width: 9),
         itemBuilder: (context, index) {
           final category = categories[index];
           final isSelected = selectedCategory == category;
@@ -133,12 +146,17 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
               });
             },
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 10),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 17,
+                vertical: 10,
+              ),
               decoration: BoxDecoration(
                 color: isSelected ? berry : Colors.white,
                 borderRadius: BorderRadius.circular(22),
                 border: Border.all(
-                  color: isSelected ? berry : const Color(0xFFE8DAD5),
+                  color: isSelected
+                      ? berry
+                      : const Color(0xFFE8DAD5),
                 ),
               ),
               child: Text(
@@ -158,13 +176,12 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
 
   Widget _buildOutfitContent() {
     return StreamBuilder<List<OutfitItem>>(
-      stream: _outfitService.getOutfits(
-        gender: widget.gender,
-        type: 'styled_for_you',
-      ),
+      stream: _outfitsStream,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator(color: berry));
+          return const Center(
+            child: CircularProgressIndicator(color: berry),
+          );
         }
 
         if (snapshot.hasError) {
@@ -183,15 +200,18 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
         final filteredOutfits = selectedCategory == 'All'
             ? outfits
             : outfits.where((outfit) {
-                return outfit.category.trim().toLowerCase() ==
-                    selectedCategory.trim().toLowerCase();
-              }).toList();
+          return outfit.category.trim().toLowerCase() ==
+              selectedCategory.trim().toLowerCase();
+        }).toList();
 
         if (filteredOutfits.isEmpty) {
           return const Center(
             child: Text(
               'No outfits available yet.',
-              style: TextStyle(color: espresso, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                color: espresso,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           );
         }
@@ -199,7 +219,8 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
         return GridView.builder(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 25),
           itemCount: filteredOutfits.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          gridDelegate:
+          const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
             crossAxisSpacing: 13,
             mainAxisSpacing: 15,
@@ -233,7 +254,9 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
               const SizedBox(height: 20),
               _buildCategoryFilter(),
               const SizedBox(height: 18),
-              Expanded(child: _buildOutfitContent()),
+              Expanded(
+                child: _buildOutfitContent(),
+              ),
             ],
           ),
         ),
