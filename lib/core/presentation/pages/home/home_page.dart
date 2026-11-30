@@ -2,14 +2,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/services.dart';
-
-
-import '../auth/cubit/auth_cubit.dart';
-import '../auth/widgets/fashion_background.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 import 'package:untitled/core/data/datasources/services/outfit_service.dart';
 import 'package:untitled/core/data/models/outfit_item_model.dart';
 
+import '../auth/cubit/auth_cubit.dart';
+import '../auth/widgets/fashion_background.dart';
 import '../choose undertone/choose_undertone_page.dart';
 import '../styled_for_you/styled_for_you_page.dart';
 import '../trending_styles/trending_styles_page.dart';
@@ -134,7 +133,6 @@ class HomePage extends StatelessWidget {
             children: [
               // Header
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -157,18 +155,6 @@ class HomePage extends StatelessWidget {
                         ),
                       ),
                     ],
-                  ),
-                  CircleAvatar(
-                    radius: 22,
-                    backgroundColor: const Color(0xFFF1D8D8),
-                    child: IconButton(
-                      onPressed: onOpenProfile,
-                      icon: const Icon(
-                        Icons.person_outline_rounded,
-                        color: berry,
-                        size: 22,
-                      ),
-                    ),
                   ),
                 ],
               ),
@@ -279,7 +265,8 @@ class HomePage extends StatelessWidget {
               ),
 
               const SizedBox(height: 23),
-// Styled for You
+
+              // Styled for You
               _sectionHeader(
                 title: 'Styled for You',
                 subtitle: 'Looks selected for your personal style',
@@ -294,12 +281,14 @@ class HomePage extends StatelessWidget {
               SizedBox(
                 height: previewHeight,
                 child: StreamBuilder<List<OutfitItem>>(
-                  stream: OutfitService(FirebaseFirestore.instance).getOutfits(
+                  stream: OutfitService(FirebaseFirestore.instance)
+                      .getOutfits(
                     gender: gender,
                     type: 'styled_for_you',
                   ),
                   builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
+                    if (snapshot.connectionState ==
+                        ConnectionState.waiting) {
                       return const Center(
                         child: CircularProgressIndicator(color: berry),
                       );
@@ -318,12 +307,14 @@ class HomePage extends StatelessWidget {
 
                     final casual = outfits.where(
                           (outfit) =>
-                      outfit.category.trim().toLowerCase() == 'casual',
+                      outfit.category.trim().toLowerCase() ==
+                          'casual',
                     ).toList();
 
                     final korean = outfits.where(
                           (outfit) =>
-                      outfit.category.trim().toLowerCase() == 'korean',
+                      outfit.category.trim().toLowerCase() ==
+                          'korean',
                     ).toList();
 
                     final previewOutfits = <OutfitItem>[];
@@ -348,7 +339,8 @@ class HomePage extends StatelessWidget {
                     return ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: previewOutfits.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 13),
+                      separatorBuilder: (_, _) =>
+                      const SizedBox(width: 13),
                       itemBuilder: (context, index) {
                         final outfit = previewOutfits[index];
 
@@ -367,6 +359,7 @@ class HomePage extends StatelessWidget {
                   },
                 ),
               ),
+
               const SizedBox(height: 22),
 
               // Trending Styles
