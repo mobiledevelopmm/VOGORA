@@ -63,11 +63,250 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  void _openUndertonePage(BuildContext context) {
-    Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute(
-        builder: (_) => const ChooseUndertonePage(),
-      ),
+  // Show the welcome dialog before starting the style journey.
+
+  void _showStyleJourneyDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) {
+        return Dialog(
+          backgroundColor: const Color(0xFFFFFAF5),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(26),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(22, 23, 22, 19),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Close button and fashion icon
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    GestureDetector(
+                      onTap: () => Navigator.pop(dialogContext),
+                      child: const Icon(
+                        Icons.close_rounded,
+                        size: 21,
+                        color: secondary,
+                      ),
+                    ),
+                  ],
+                ),
+
+                Container(
+                  width: 76,
+                  height: 76,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(
+                      colors: [
+                        Color(0xFFFFD6C9),
+                        Color(0xFFF3B9B2),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: berry.withValues(alpha: 0.12),
+                        blurRadius: 14,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.checkroom_rounded,
+                    size: 39,
+                    color: berry,
+                  ),
+                ),
+
+                const SizedBox(height: 17),
+
+                const Text(
+                  'LET’S GET TO KNOW YOUR STYLE',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.4,
+                    color: berry,
+                  ),
+                ),
+
+                const SizedBox(height: 9),
+
+                const Text(
+                  'Let’s Discover Your Style',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                    color: espresso,
+                  ),
+                ),
+
+                const SizedBox(height: 10),
+
+                const Text(
+                  'Everyone has a unique style. Tell us a little '
+                      'about yourself so we can find outfits that '
+                      'suit your look and body shape.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.6,
+                    color: secondary,
+                  ),
+                ),
+
+                const SizedBox(height: 21),
+
+                // Journey steps
+                _journeyStep(
+                  icon: Icons.palette_outlined,
+                  title: 'Choose Your Undertone',
+                  subtitle: 'Find the colors that complement your skin.',
+                ),
+
+                const SizedBox(height: 14),
+
+                _journeyStep(
+                  icon: Icons.straighten_rounded,
+                  title: 'Enter Your Measurements',
+                  subtitle: 'Tell us your body measurements.',
+                ),
+
+                const SizedBox(height: 14),
+
+                _journeyStep(
+                  icon: Icons.checkroom_outlined,
+                  title: 'Discover Your Style',
+                  subtitle: 'Explore outfits suited to your body shape.',
+                ),
+
+                const SizedBox(height: 23),
+
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.pop(dialogContext);
+
+                      Navigator.of(
+                        context,
+                        rootNavigator: true,
+                      ).push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                          const ChooseUndertonePage(),
+                        ),
+                      );
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: berry,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 14,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                    ),
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Continue My Style Journey',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        SizedBox(width: 8),
+                        Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 17,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 7),
+
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  style: TextButton.styleFrom(
+                    foregroundColor: secondary,
+                  ),
+                  child: const Text(
+                    'Maybe Later',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _journeyStep({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Container(
+          width: 43,
+          height: 43,
+          decoration: BoxDecoration(
+            color: const Color(0xFFF5E5E2),
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Icon(
+            icon,
+            size: 21,
+            color: berry,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: espresso,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  fontSize: 10,
+                  height: 1.4,
+                  color: secondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -220,7 +459,7 @@ class HomePage extends StatelessWidget {
                           const SizedBox(height: 13),
                           ElevatedButton(
                             onPressed: () =>
-                                _openUndertonePage(context),
+                                _showStyleJourneyDialog(context),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: berry,
                               foregroundColor: Colors.white,
