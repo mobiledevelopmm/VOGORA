@@ -22,7 +22,7 @@ class StyleProfileService {
     return _firestore.collection('users').doc(user.uid);
   }
 
-  // Save selected undertone
+  // Save selected undertone.
   Future<void> saveUndertone(String undertone) async {
     if (!['Cool', 'Warm', 'Neutral'].contains(undertone)) {
       throw Exception('Invalid undertone selection.');
@@ -34,7 +34,7 @@ class StyleProfileService {
     }, SetOptions(merge: true));
   }
 
-  // Save body measurements and calculated body shape
+  // Save body measurements with individual units.
   Future<void> saveBodyMeasurements({
     required double height,
     required double weight,
@@ -42,11 +42,27 @@ class StyleProfileService {
     required double bust,
     required double waist,
     required double hip,
-    required String unit,
+    required Map<String, String> units,
     required String bodyShape,
   }) async {
-    if (!['cm', 'in'].contains(unit)) {
-      throw Exception('Invalid measurement unit.');
+    const allowedUnits = {
+      'height': ['cm', 'in'],
+      'weight': ['kg', 'lb'],
+      'shoulder': ['cm', 'in'],
+      'bust': ['cm', 'in'],
+      'waist': ['cm', 'in'],
+      'hip': ['cm', 'in'],
+    };
+
+    for (final entry in allowedUnits.entries) {
+      final selectedUnit = units[entry.key];
+
+      if (selectedUnit == null ||
+          !entry.value.contains(selectedUnit)) {
+        throw Exception(
+          'Invalid unit for ${entry.key}.',
+        );
+      }
     }
 
     await _userDocument.set({
@@ -57,14 +73,14 @@ class StyleProfileService {
         'bust': bust,
         'waist': waist,
         'hip': hip,
-        'unit': unit,
+        'units': units,
       },
       'bodyShape': bodyShape,
       'styleProfileUpdatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }
 
-  // Retrieve saved style profile
+  // Retrieve saved style profile.
   Future<Map<String, dynamic>?> getStyleProfile() async {
     final snapshot = await _userDocument.get();
 

@@ -1,3 +1,4 @@
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../data/services/style_profile_service.dart';
@@ -7,7 +8,11 @@ class BodyMeasurementsCubit extends Cubit<BodyMeasurementsState> {
   final StyleProfileService _styleProfileService;
 
   BodyMeasurementsCubit(this._styleProfileService)
-    : super(const BodyMeasurementsState());
+      : super(const BodyMeasurementsState());
+
+  double _toCm(double value, String unit) {
+    return unit == 'in' ? value * 2.54 : value;
+  }
 
   Future<bool> calculateAndSave({
     required double height,
@@ -16,7 +21,12 @@ class BodyMeasurementsCubit extends Cubit<BodyMeasurementsState> {
     required double bust,
     required double waist,
     required double hip,
-    required String unit,
+    required String heightUnit,
+    required String weightUnit,
+    required String shoulderUnit,
+    required String bustUnit,
+    required String waistUnit,
+    required String hipUnit,
   }) async {
     if (bust <= 0 || waist <= 0 || hip <= 0) {
       emit(
@@ -29,14 +39,17 @@ class BodyMeasurementsCubit extends Cubit<BodyMeasurementsState> {
     }
 
     emit(
-      state.copyWith(status: BodyMeasurementsStatus.saving, errorMessage: null),
+      state.copyWith(
+        status: BodyMeasurementsStatus.saving,
+        errorMessage: null,
+      ),
     );
 
     try {
-      // Convert to cm only for body shape calculation.
-      final bustCm = unit == 'in' ? bust * 2.54 : bust;
-      final waistCm = unit == 'in' ? waist * 2.54 : waist;
-      final hipCm = unit == 'in' ? hip * 2.54 : hip;
+      // Convert body shape measurements to cm before calculation.
+      final bustCm = _toCm(bust, bustUnit);
+      final waistCm = _toCm(waist, waistUnit);
+      final hipCm = _toCm(hip, hipUnit);
 
       final bodyShape = _calculateBodyShape(
         bust: bustCm,
@@ -44,7 +57,7 @@ class BodyMeasurementsCubit extends Cubit<BodyMeasurementsState> {
         hip: hipCm,
       );
 
-      // Save original measurement values and selected unit.
+      // Save original values with their individual units.
       await _styleProfileService.saveBodyMeasurements(
         height: height,
         weight: weight,
@@ -52,7 +65,14 @@ class BodyMeasurementsCubit extends Cubit<BodyMeasurementsState> {
         bust: bust,
         waist: waist,
         hip: hip,
-        unit: unit,
+        units: {
+          'height': heightUnit,
+          'weight': weightUnit,
+          'shoulder': shoulderUnit,
+          'bust': bustUnit,
+          'waist': waistUnit,
+          'hip': hipUnit,
+        },
         bodyShape: bodyShape,
       );
 
@@ -69,7 +89,8 @@ class BodyMeasurementsCubit extends Cubit<BodyMeasurementsState> {
       emit(
         state.copyWith(
           status: BodyMeasurementsStatus.failure,
-          errorMessage: 'Unable to save your measurements. Please try again.',
+          errorMessage:
+          'Unable to save your measurements. Please try again.',
         ),
       );
 
@@ -82,13 +103,16 @@ class BodyMeasurementsCubit extends Cubit<BodyMeasurementsState> {
     required double waist,
     required double hip,
   }) {
-    final upperLowerDifference = (bust - hip).abs() / ((bust + hip) / 2);
+    final upperLowerDifference =
+        (bust - hip).abs() / ((bust + hip) / 2);
 
     final upperLowerBalanced = upperLowerDifference <= 0.05;
 
-    final definedWaist = waist <= bust * 0.75 && waist <= hip * 0.75;
+    final definedWaist =
+        waist <= bust * 0.75 && waist <= hip * 0.75;
 
-    final prominentWaist = waist >= bust * 0.90 && waist >= hip * 0.90;
+    final prominentWaist =
+        waist >= bust * 0.90 && waist >= hip * 0.90;
 
     if (prominentWaist) {
       return 'Apple';

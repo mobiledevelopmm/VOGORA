@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -11,10 +12,14 @@ import 'cubit/body_measurements_state.dart';
 class BodyMeasurementsPage extends StatefulWidget {
   final String undertone;
 
-  const BodyMeasurementsPage({super.key, required this.undertone});
+  const BodyMeasurementsPage({
+    super.key,
+    required this.undertone,
+  });
 
   @override
-  State<BodyMeasurementsPage> createState() => _BodyMeasurementsPageState();
+  State<BodyMeasurementsPage> createState() =>
+      _BodyMeasurementsPageState();
 }
 
 class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
@@ -33,7 +38,13 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
   final _waistController = TextEditingController();
   final _hipController = TextEditingController();
 
-  String _unit = 'cm';
+  // Each measurement has its own unit.
+  String _heightUnit = 'cm';
+  String _weightUnit = 'kg';
+  String _shoulderUnit = 'cm';
+  String _bustUnit = 'cm';
+  String _waistUnit = 'cm';
+  String _hipUnit = 'cm';
 
   @override
   void dispose() {
@@ -46,37 +57,58 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
     super.dispose();
   }
 
-  // Change measurement unit
-  void _changeUnit(String newUnit) {
-    if (_unit == newUnit) return;
+  // Convert the entered value when its unit changes.
+  void _changeUnit({
+    required TextEditingController controller,
+    required String oldUnit,
+    required String newUnit,
+  }) {
+    if (oldUnit == newUnit) return;
 
-    final controllers = [
-      _heightController,
-      _shoulderController,
-      _bustController,
-      _waistController,
-      _hipController,
-    ];
+    final value = double.tryParse(controller.text);
 
-    for (final controller in controllers) {
-      final value = double.tryParse(controller.text);
+    if (value != null && value > 0) {
+      double converted = value;
 
-      if (value != null) {
-        final converted = newUnit == 'in' ? value / 2.54 : value * 2.54;
-
-        controller.text = converted.toStringAsFixed(1);
+      if (oldUnit == 'cm' && newUnit == 'in') {
+        converted = value / 2.54;
+      } else if (oldUnit == 'in' && newUnit == 'cm') {
+        converted = value * 2.54;
+      } else if (oldUnit == 'kg' && newUnit == 'lb') {
+        converted = value * 2.20462;
+      } else if (oldUnit == 'lb' && newUnit == 'kg') {
+        converted = value / 2.20462;
       }
+
+      controller.text = converted.toStringAsFixed(1);
     }
+  }
+
+  void _updateUnit({
+    required String newUnit,
+    required String oldUnit,
+    required TextEditingController controller,
+    required ValueChanged<String> onChanged,
+  }) {
+    if (newUnit == oldUnit) return;
+
+    _changeUnit(
+      controller: controller,
+      oldUnit: oldUnit,
+      newUnit: newUnit,
+    );
 
     setState(() {
-      _unit = newUnit;
+      onChanged(newUnit);
     });
   }
 
-  // Validate measurements
-  String? _validateMeasurement(String? value, {required bool required}) {
+  String? _validateMeasurement(
+      String? value, {
+        required bool isRequired,
+      }) {
     if (value == null || value.trim().isEmpty) {
-      return required ? 'This measurement is required' : null;
+      return isRequired ? 'This measurement is required' : null;
     }
 
     final number = double.tryParse(value);
@@ -88,7 +120,6 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
     return null;
   }
 
-  // Calculate and save through Cubit
   Future<void> _onCalculate() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -101,7 +132,12 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
       bust: double.parse(_bustController.text),
       waist: double.parse(_waistController.text),
       hip: double.parse(_hipController.text),
-      unit: _unit,
+      heightUnit: _heightUnit,
+      weightUnit: _weightUnit,
+      shoulderUnit: _shoulderUnit,
+      bustUnit: _bustUnit,
+      waistUnit: _waistUnit,
+      hipUnit: _hipUnit,
     );
 
     if (!mounted || !success) return;
@@ -115,82 +151,161 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
       MaterialPageRoute(
         builder: (_) => BodyShapeResultPage(
           bodyShape: bodyShape,
-          gender: context.read<AuthCubit>().state.userGender ?? 'Female',
+          gender:
+          context.read<AuthCubit>().state.userGender ?? 'Female',
           undertone: widget.undertone,
         ),
       ),
     );
   }
 
-  // Measurement input field
+  // Individual measurement field with its own unit selector.
   Widget _buildMeasurementField({
     required String label,
     required String hint,
     required TextEditingController controller,
-    required bool required,
-    required String suffix,
+    required bool isRequired,
+    required String selectedUnit,
+    required List<String> availableUnits,
+    required ValueChanged<String> onUnitChanged,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: espresso,
+            Flexible(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: espresso,
+                      ),
+                    ),
+                  ),
+                  if (isRequired)
+                    const Text(
+                      ' *',
+                      style: TextStyle(
+                        color: coral,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    )
+                  else
+                    const Padding(
+                      padding: EdgeInsets.only(left: 6),
+                      child: Text(
+                        'Optional',
+                        style: TextStyle(
+                          color: secondary,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
-            if (required)
-              const Text(
-                ' *',
-                style: TextStyle(color: coral, fontWeight: FontWeight.bold),
-              )
-            else
-              const Padding(
-                padding: EdgeInsets.only(left: 6),
-                child: Text(
-                  'Optional',
-                  style: TextStyle(color: secondary, fontSize: 10),
-                ),
-              ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: availableUnits.map((unit) {
+                final isSelected = selectedUnit == unit;
+
+                return Padding(
+                  padding: const EdgeInsets.only(left: 5),
+                  child: GestureDetector(
+                    onTap: () {
+                      _updateUnit(
+                        newUnit: unit,
+                        oldUnit: selectedUnit,
+                        controller: controller,
+                        onChanged: onUnitChanged,
+                      );
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isSelected ? berry : Colors.white,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: isSelected
+                              ? berry
+                              : const Color(0xFFE9D9D6),
+                        ),
+                      ),
+                      child: Text(
+                        unit,
+                        style: TextStyle(
+                          color: isSelected ? Colors.white : secondary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
           ],
         ),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          keyboardType: const TextInputType.numberWithOptions(
+            decimal: true,
+          ),
           inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
+            FilteringTextInputFormatter.allow(
+              RegExp(r'^\d*\.?\d*'),
+            ),
           ],
-          validator: (value) => _validateMeasurement(value, required: required),
+          validator: (value) => _validateMeasurement(
+            value,
+            isRequired: isRequired,
+          ),
           decoration: InputDecoration(
             hintText: hint,
-            suffixText: suffix,
+            suffixText: selectedUnit,
             filled: true,
             fillColor: Colors.white.withValues(alpha: 0.85),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 15,
               vertical: 15,
             ),
-            hintStyle: const TextStyle(color: Color(0xFFB4A7A2), fontSize: 12),
+            hintStyle: const TextStyle(
+              color: Color(0xFFB4A7A2),
+              fontSize: 12,
+            ),
             suffixStyle: const TextStyle(
               color: berry,
               fontWeight: FontWeight.w700,
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(13),
-              borderSide: const BorderSide(color: Color(0xFFE9D9D6)),
+              borderSide: const BorderSide(
+                color: Color(0xFFE9D9D6),
+              ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(13),
-              borderSide: const BorderSide(color: Color(0xFFE9D9D6)),
+              borderSide: const BorderSide(
+                color: Color(0xFFE9D9D6),
+              ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(13),
-              borderSide: const BorderSide(color: berry, width: 1.5),
+              borderSide: const BorderSide(
+                color: berry,
+                width: 1.5,
+              ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(13),
@@ -202,7 +317,6 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
     );
   }
 
-  // Section title
   Widget _buildSectionTitle(String title, String subtitle) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -216,14 +330,21 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
           ),
         ),
         const SizedBox(height: 4),
-        Text(subtitle, style: const TextStyle(fontSize: 11, color: secondary)),
+        Text(
+          subtitle,
+          style: const TextStyle(
+            fontSize: 11,
+            color: secondary,
+          ),
+        ),
       ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final gender = context.watch<AuthCubit>().state.userGender ?? 'Female';
+    final gender =
+        context.watch<AuthCubit>().state.userGender ?? 'Female';
 
     final isMale = gender.toLowerCase() == 'male';
 
@@ -232,7 +353,9 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
         if (state.status == BodyMeasurementsStatus.failure) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(state.errorMessage ?? 'Something went wrong.'),
+              content: Text(
+                state.errorMessage ?? 'Something went wrong.',
+              ),
               backgroundColor: coral,
             ),
           );
@@ -277,7 +400,12 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
 
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(22, 12, 22, 28),
+                    padding: const EdgeInsets.fromLTRB(
+                      22,
+                      12,
+                      22,
+                      28,
+                    ),
                     child: Form(
                       key: _formKey,
                       child: Column(
@@ -296,7 +424,7 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
                           const SizedBox(height: 9),
                           const Text(
                             'Enter your body measurements to discover '
-                            'the styles that complement your shape.',
+                                'the styles that complement your shape.',
                             style: TextStyle(
                               color: secondary,
                               fontSize: 12,
@@ -306,7 +434,7 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
 
                           const SizedBox(height: 20),
 
-                          // Gender and undertone information
+                          // Gender and undertone
                           Container(
                             padding: const EdgeInsets.all(15),
                             decoration: BoxDecoration(
@@ -324,7 +452,7 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                                    CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         gender,
@@ -351,27 +479,7 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
 
                           const SizedBox(height: 25),
 
-                          // Unit selection
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              _buildSectionTitle(
-                                'Measurement Unit',
-                                'Choose your preferred unit',
-                              ),
-                              Row(
-                                children: [
-                                  _unitChip('cm'),
-                                  const SizedBox(width: 7),
-                                  _unitChip('in'),
-                                ],
-                              ),
-                            ],
-                          ),
-
-                          const SizedBox(height: 24),
-
-                          // Optional measurements
+                          // Additional measurements
                           _buildSectionTitle(
                             'Additional Information',
                             'You can skip these if you do not know them.',
@@ -383,8 +491,12 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
                             label: 'Height',
                             hint: 'Enter your height',
                             controller: _heightController,
-                            required: false,
-                            suffix: _unit,
+                            isRequired: false,
+                            selectedUnit: _heightUnit,
+                            availableUnits: const ['cm', 'in'],
+                            onUnitChanged: (value) {
+                              _heightUnit = value;
+                            },
                           ),
 
                           const SizedBox(height: 15),
@@ -393,8 +505,12 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
                             label: 'Weight',
                             hint: 'Enter your weight',
                             controller: _weightController,
-                            required: false,
-                            suffix: 'kg',
+                            isRequired: false,
+                            selectedUnit: _weightUnit,
+                            availableUnits: const ['kg', 'lb'],
+                            onUnitChanged: (value) {
+                              _weightUnit = value;
+                            },
                           ),
 
                           const SizedBox(height: 15),
@@ -403,8 +519,12 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
                             label: 'Shoulder',
                             hint: 'Enter shoulder measurement',
                             controller: _shoulderController,
-                            required: false,
-                            suffix: _unit,
+                            isRequired: false,
+                            selectedUnit: _shoulderUnit,
+                            availableUnits: const ['cm', 'in'],
+                            onUnitChanged: (value) {
+                              _shoulderUnit = value;
+                            },
                           ),
 
                           const SizedBox(height: 25),
@@ -420,10 +540,14 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
                           _buildMeasurementField(
                             label: isMale ? 'Chest' : 'Bust',
                             hint:
-                                'Enter your ${isMale ? 'chest' : 'bust'} measurement',
+                            'Enter your ${isMale ? 'chest' : 'bust'} measurement',
                             controller: _bustController,
-                            required: true,
-                            suffix: _unit,
+                            isRequired: true,
+                            selectedUnit: _bustUnit,
+                            availableUnits: const ['cm', 'in'],
+                            onUnitChanged: (value) {
+                              _bustUnit = value;
+                            },
                           ),
 
                           const SizedBox(height: 15),
@@ -432,8 +556,12 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
                             label: 'Waist',
                             hint: 'Enter your waist measurement',
                             controller: _waistController,
-                            required: true,
-                            suffix: _unit,
+                            isRequired: true,
+                            selectedUnit: _waistUnit,
+                            availableUnits: const ['cm', 'in'],
+                            onUnitChanged: (value) {
+                              _waistUnit = value;
+                            },
                           ),
 
                           const SizedBox(height: 15),
@@ -442,14 +570,19 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
                             label: 'Hip',
                             hint: 'Enter your hip measurement',
                             controller: _hipController,
-                            required: true,
-                            suffix: _unit,
+                            isRequired: true,
+                            selectedUnit: _hipUnit,
+                            availableUnits: const ['cm', 'in'],
+                            onUnitChanged: (value) {
+                              _hipUnit = value;
+                            },
                           ),
 
                           const SizedBox(height: 13),
 
                           const Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment:
+                            CrossAxisAlignment.start,
                             children: [
                               Icon(
                                 Icons.info_outline_rounded,
@@ -460,7 +593,7 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
                               Expanded(
                                 child: Text(
                                   'Bust/Chest, Waist and Hip are required '
-                                  'to calculate your body shape.',
+                                      'to calculate your body shape.',
                                   style: TextStyle(
                                     color: secondary,
                                     fontSize: 10,
@@ -473,58 +606,61 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
 
                           const SizedBox(height: 28),
 
-                          // Calculate button with Cubit state
+                          // Calculate button
                           BlocBuilder<
-                            BodyMeasurementsCubit,
-                            BodyMeasurementsState
-                          >(
+                              BodyMeasurementsCubit,
+                              BodyMeasurementsState>(
                             builder: (context, state) {
                               final isSaving =
-                                  state.status == BodyMeasurementsStatus.saving;
+                                  state.status ==
+                                      BodyMeasurementsStatus.saving;
 
                               return SizedBox(
                                 width: double.infinity,
                                 height: 54,
                                 child: ElevatedButton(
-                                  onPressed: isSaving ? null : _onCalculate,
+                                  onPressed:
+                                  isSaving ? null : _onCalculate,
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: berry,
                                     foregroundColor: Colors.white,
-                                    disabledBackgroundColor: berry.withValues(
-                                      alpha: 0.7,
-                                    ),
+                                    disabledBackgroundColor:
+                                    berry.withValues(alpha: 0.7),
                                     elevation: 3,
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
+                                      borderRadius:
+                                      BorderRadius.circular(16),
                                     ),
                                   ),
                                   child: isSaving
                                       ? const SizedBox(
-                                          width: 22,
-                                          height: 22,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2.5,
-                                            color: Colors.white,
-                                          ),
-                                        )
+                                    width: 22,
+                                    height: 22,
+                                    child:
+                                    CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                      color: Colors.white,
+                                    ),
+                                  )
                                       : const Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          children: [
-                                            Text(
-                                              'Calculate My Body Shape',
-                                              style: TextStyle(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w800,
-                                              ),
-                                            ),
-                                            SizedBox(width: 9),
-                                            Icon(
-                                              Icons.arrow_forward_rounded,
-                                              size: 19,
-                                            ),
-                                          ],
+                                    mainAxisAlignment:
+                                    MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        'Calculate My Body Shape',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight:
+                                          FontWeight.w800,
                                         ),
+                                      ),
+                                      SizedBox(width: 9),
+                                      Icon(
+                                        Icons.arrow_forward_rounded,
+                                        size: 19,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               );
                             },
@@ -536,7 +672,10 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
                             child: Text(
                               'Your measurements are used for styling recommendations.',
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: secondary, fontSize: 9),
+                              style: TextStyle(
+                                color: secondary,
+                                fontSize: 9,
+                              ),
                             ),
                           ),
                         ],
@@ -546,34 +685,6 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
                 ),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // Unit selection chip
-  Widget _unitChip(String unit) {
-    final isSelected = _unit == unit;
-
-    return GestureDetector(
-      onTap: () => _changeUnit(unit),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-        decoration: BoxDecoration(
-          color: isSelected ? berry : Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: isSelected ? berry : const Color(0xFFE9D9D6),
-          ),
-        ),
-        child: Text(
-          unit,
-          style: TextStyle(
-            color: isSelected ? Colors.white : secondary,
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
           ),
         ),
       ),
