@@ -1,17 +1,17 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter/services.dart';
 
-import '../../../data/models/outfit_item_model.dart';
-import '../../../data/services/style_profile_service.dart';
+import 'package:untitled/core/presentation/pages/home/subs/choose%20undertone/choose_undertone_page.dart';
+import 'package:untitled/core/presentation/pages/home/subs/styled_for_you/styled_for_you_page.dart';
+import 'package:untitled/core/presentation/pages/home/subs/trending_styles/trending_styles_page.dart';
+
 import '../auth/cubit/auth_cubit.dart';
 import '../auth/widgets/fashion_background.dart';
-import '../choose undertone/choose_undertone_page.dart';
-import '../choose undertone/cubit/choose_undertone_cubit.dart';
-import '../styled_for_you/styled_for_you_page.dart';
-import '../trending_styles/trending_styles_page.dart';
-import 'cubit/home_cubit.dart';
-import 'cubit/home_state.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:untitled/core/data/datasources/services/outfit_service.dart';
+import 'package:untitled/core/data/models/outfit_item_model.dart';
 
 class HomePage extends StatelessWidget {
   final VoidCallback onOpenProfile;
@@ -26,6 +26,19 @@ class HomePage extends StatelessWidget {
   static const Color espresso = Color(0xFF29211F);
   static const Color secondary = Color(0xFF6F625D);
 
+  static const List<Map<String, String>> trendingCategories = [
+    {
+      'title': 'Blokecore',
+      'folder': 'blokecore',
+      'subtitle': 'Sport-inspired street fashion',
+    },
+    {
+      'title': 'Modern Preppy',
+      'folder': 'Modern_Preppy',
+      'subtitle': 'Classic and modern fashion',
+    },
+  ];
+
   void _openCollection(
       BuildContext context, {
         required bool isTrending,
@@ -38,9 +51,7 @@ class HomePage extends StatelessWidget {
       MaterialPageRoute(
         builder: (_) {
           if (isTrending) {
-            return TrendingStylesPage(
-              gender: gender,
-            );
+            return TrendingStylesPage(gender: gender);
           }
 
           return StyledForYouPage(
@@ -55,14 +66,51 @@ class HomePage extends StatelessWidget {
   void _openUndertonePage(BuildContext context) {
     Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute(
-        builder: (_) => BlocProvider(
-          create: (_) => ChooseUndertoneCubit(
-            StyleProfileService(),
-          ),
-          child: const ChooseUndertonePage(),
-        ),
+        builder: (_) => const ChooseUndertonePage(),
       ),
     );
+  }
+
+  Future<List<Map<String, String>>> _loadTrendingPreviews(
+      String gender,
+      ) async {
+    final manifest =
+    await AssetManifest.loadFromAssetBundle(rootBundle);
+
+    final assets = manifest.listAssets();
+
+    final normalizedGender =
+    gender.toLowerCase() == 'male' ? 'male' : 'female';
+
+    final List<Map<String, String>> previews = [];
+
+    for (final category in trendingCategories) {
+      final folder = category['folder']!;
+
+      final prefix =
+          'assets/images/trending/$folder/$normalizedGender/';
+
+      final matchingAssets = assets.where((path) {
+        final lowerPath = path.toLowerCase();
+
+        return path.startsWith(prefix) &&
+            (lowerPath.endsWith('.jpg') ||
+                lowerPath.endsWith('.jpeg') ||
+                lowerPath.endsWith('.png') ||
+                lowerPath.endsWith('.webp'));
+      }).toList()
+        ..sort();
+
+      if (matchingAssets.isNotEmpty) {
+        previews.add({
+          'title': category['title']!,
+          'subtitle': category['subtitle']!,
+          'image': matchingAssets.first,
+        });
+      }
+    }
+
+    return previews;
   }
 
   @override
@@ -71,6 +119,9 @@ class HomePage extends StatelessWidget {
 
     final double previewHeight =
     (screenHeight * 0.205).clamp(155.0, 185.0).toDouble();
+
+    final gender =
+        context.watch<AuthCubit>().state.userGender ?? 'Female';
 
     return FashionBackground(
       overlayOpacity: 0.84,
@@ -227,8 +278,7 @@ class HomePage extends StatelessWidget {
               ),
 
               const SizedBox(height: 23),
-
-              // Styled for You
+// Styled for You
               _sectionHeader(
                 title: 'Styled for You',
                 subtitle: 'Looks selected for your personal style',
@@ -242,18 +292,80 @@ class HomePage extends StatelessWidget {
 
               SizedBox(
                 height: previewHeight,
-                child: BlocBuilder<HomeCubit, HomeState>(
-                  builder: (context, state) {
-                    return _buildOutfitPreview(
-                      context,
-                      state: state,
-                      outfits: state.styledOutfits,
-                      isTrending: false,
+                child: StreamBuilder<List<OutfitItem>>(
+                  stream: OutfitService(FirebaseFirestore.instance).getOutfits(
+                    gender: gender,
+                    type: 'styled_for_you',
+                  ),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(
+                        child: CircularProgressIndicator(color: berry),
+                      );
+                    }
+
+                    if (snapshot.hasError) {
+                      return const Center(
+                        child: Text(
+                          'Unable to load outfits',
+                          style: TextStyle(color: secondary),
+                        ),
+                      );
+                    }
+
+                    final outfits = snapshot.data ?? [];
+
+                    final casual = outfits.where(
+                          (outfit) =>
+                      outfit.category.trim().toLowerCase() == 'casual',
+                    ).toList();
+
+                    final korean = outfits.where(
+                          (outfit) =>
+                      outfit.category.trim().toLowerCase() == 'korean',
+                    ).toList();
+
+                    final previewOutfits = <OutfitItem>[];
+
+                    if (casual.isNotEmpty) {
+                      previewOutfits.add(casual.first);
+                    }
+
+                    if (korean.isNotEmpty) {
+                      previewOutfits.add(korean.first);
+                    }
+
+                    if (previewOutfits.isEmpty) {
+                      return const Center(
+                        child: Text(
+                          'No outfits available',
+                          style: TextStyle(color: secondary),
+                        ),
+                      );
+                    }
+
+                    return ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: previewOutfits.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 13),
+                      itemBuilder: (context, index) {
+                        final outfit = previewOutfits[index];
+
+                        return _PreviewCard(
+                          title: outfit.category,
+                          subtitle: outfit.description,
+                          imageUrl: outfit.imageURL,
+                          onTap: () => _openCollection(
+                            context,
+                            isTrending: false,
+                            category: outfit.category,
+                          ),
+                        );
+                      },
                     );
                   },
                 ),
               ),
-
               const SizedBox(height: 22),
 
               // Trending Styles
@@ -270,14 +382,47 @@ class HomePage extends StatelessWidget {
 
               SizedBox(
                 height: previewHeight,
-                child: BlocBuilder<HomeCubit, HomeState>(
-                  builder: (context, state) {
-                    debugPrint("Trending styles: ${state.trendingOutfits}");
-                    return _buildOutfitPreview(
-                      context,
-                      state: state,
-                      outfits: state.trendingOutfits,
-                      isTrending: true,
+                child: FutureBuilder<List<Map<String, String>>>(
+                  future: _loadTrendingPreviews(gender),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState ==
+                        ConnectionState.waiting) {
+                      return const Center(
+                        child: CircularProgressIndicator(
+                          color: berry,
+                        ),
+                      );
+                    }
+
+                    final previews = snapshot.data ?? [];
+
+                    if (previews.isEmpty) {
+                      return const Center(
+                        child: Text(
+                          'No trending images available',
+                          style: TextStyle(color: secondary),
+                        ),
+                      );
+                    }
+
+                    return ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: previews.length,
+                      separatorBuilder: (_, _) =>
+                      const SizedBox(width: 13),
+                      itemBuilder: (context, index) {
+                        final item = previews[index];
+
+                        return _AssetPreviewCard(
+                          title: item['title']!,
+                          subtitle: item['subtitle']!,
+                          imagePath: item['image']!,
+                          onTap: () => _openCollection(
+                            context,
+                            isTrending: true,
+                          ),
+                        );
+                      },
                     );
                   },
                 ),
@@ -286,106 +431,6 @@ class HomePage extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-
-  // Outfit preview with loading, error and empty states
-  Widget _buildOutfitPreview(
-      BuildContext context, {
-        required HomeState state,
-        required List<OutfitItem> outfits,
-        required bool isTrending,
-      }) {
-    if (state.status == HomeStatus.initial ||
-        state.status == HomeStatus.loading) {
-      return const Center(
-        child: CircularProgressIndicator(
-          color: coral,
-          strokeWidth: 3,
-        ),
-      );
-    }
-
-    if (state.status == HomeStatus.error) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.wifi_off_rounded,
-              color: berry,
-              size: 28,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              state.errorMessage ?? 'Unable to load outfits.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: espresso,
-                fontSize: 11,
-              ),
-            ),
-            const SizedBox(height: 5),
-            TextButton(
-              onPressed: () {
-                final gender =
-                    context.read<AuthCubit>().state.userGender ??
-                        'Female';
-
-                context.read<HomeCubit>().retry(gender);
-              },
-              child: const Text(
-                'Try Again',
-                style: TextStyle(
-                  color: coral,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 11,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    if (outfits.isEmpty) {
-      return Center(
-        child: Text(
-          'No outfits available yet.',
-          style: TextStyle(
-            color: espresso.withValues(alpha: 0.6),
-            fontSize: 12,
-          ),
-        ),
-      );
-    }
-
-    return ListView.builder(
-      scrollDirection: Axis.horizontal,
-      itemCount: outfits.length,
-      itemBuilder: (context, index) {
-        final outfit = outfits[index];
-
-        return Padding(
-          padding: const EdgeInsets.only(right: 13),
-          child: _PreviewCard(
-            title: isTrending
-                ? outfit.title
-                : outfit.category.isNotEmpty
-                ? outfit.category
-                : outfit.title,
-            subtitle: outfit.description.isNotEmpty
-                ? outfit.description
-                : outfit.title,
-            imageUrl: outfit.imageURL,
-            onTap: () => _openCollection(
-              context,
-              isTrending: isTrending,
-              category: isTrending ? null : outfit.category,
-            ),
-          ),
-        );
-      },
     );
   }
 
@@ -437,10 +482,7 @@ class HomePage extends StatelessWidget {
                 ),
               ),
               SizedBox(width: 4),
-              Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 12,
-              ),
+              Icon(Icons.arrow_forward_ios_rounded, size: 12),
             ],
           ),
         ),
@@ -449,6 +491,7 @@ class HomePage extends StatelessWidget {
   }
 }
 
+// Styled for You network image card
 class _PreviewCard extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -475,6 +518,91 @@ class _PreviewCard extends StatelessWidget {
             children: [
               Image.network(
                 imageUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    color: const Color(0xFFF1D8D8),
+                    child: const Icon(
+                      Icons.checkroom_rounded,
+                      size: 45,
+                      color: HomePage.berry,
+                    ),
+                  );
+                },
+              ),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      Color(0xCC29211F),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 14,
+                right: 12,
+                bottom: 16,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 21,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// Trending Styles local asset card
+class _AssetPreviewCard extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final String imagePath;
+  final VoidCallback onTap;
+
+  const _AssetPreviewCard({
+    required this.title,
+    required this.subtitle,
+    required this.imagePath,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: SizedBox(
+        width: 190,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset(
+                imagePath,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) {
                   return Container(

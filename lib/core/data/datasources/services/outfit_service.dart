@@ -23,9 +23,7 @@ class OutfitService {
     required String type,
   }) {
     final normalizedGender =
-    gender.trim().toLowerCase() == 'male'
-        ? 'Male'
-        : 'Female';
+    gender.trim().toLowerCase() == 'male' ? 'Male' : 'Female';
 
     final streams = _categories.map((category) {
       return _firestore
@@ -38,50 +36,30 @@ class OutfitService {
     return CombineLatestStream.list(streams).map((snapshots) {
       final outfits = <OutfitItem>[];
 
-      for (int i = 0; i < snapshots.length; i++) {
-        final snapshot = snapshots[i];
-        final category = _categories[i];
-
-        debugPrint(
-          'CATEGORY: $category | '
-              'GENDER: $normalizedGender | '
-              'DOCUMENTS: ${snapshot.docs.length}',
-        );
-
+      for (final snapshot in snapshots) {
         for (final doc in snapshot.docs) {
           final outfit = OutfitItem.fromFirestore(
             doc.id,
             doc.data(),
           );
-
-          final isTypeMatched =
-              outfit.type.trim().toLowerCase() ==
-                  type.trim().toLowerCase();
-
-          final hasImage = outfit.imageURL.trim().isNotEmpty;
-
           debugPrint(
-            'ID: ${doc.id} | '
-                'Category: ${outfit.category} | '
-                'Type: ${outfit.type} | '
-                'Active: ${outfit.isActive} | '
-                'Image: $hasImage | '
-                'TypeMatched: $isTypeMatched',
+            'ID: ${outfit.id}, '
+                'Category: ${outfit.category}, '
+                'Type: ${outfit.type}, '
+                'Active: ${outfit.isActive}, '
+                'Image: ${outfit.imageURL.isNotEmpty}',
           );
 
           if (outfit.isActive &&
-              isTypeMatched &&
-              hasImage) {
+              outfit.type.trim().toLowerCase() ==
+                  type.trim().toLowerCase() &&
+              outfit.imageURL.isNotEmpty) {
             outfits.add(outfit);
           }
         }
       }
 
-      debugPrint(
-        'TOTAL OUTFITS: ${outfits.length} | '
-            'GENDER: $normalizedGender | TYPE: $type',
-      );
-
+      debugPrint('Total outfits: ${outfits.length}');
       return outfits;
     });
   }
