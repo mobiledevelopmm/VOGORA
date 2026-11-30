@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -24,13 +25,15 @@ class _ChooseUndertoneView extends StatefulWidget {
   const _ChooseUndertoneView();
 
   @override
-  State<_ChooseUndertoneView> createState() => _ChooseUndertoneViewState();
+  State<_ChooseUndertoneView> createState() =>
+      _ChooseUndertoneViewState();
 }
 
 class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
   static const Color berry = Color(0xFF91475B);
   static const Color espresso = Color(0xFF29211F);
   static const Color secondary = Color(0xFF796B65);
+  static const Color cream = Color(0xFFFFFAF5);
 
   final List<_UndertoneOption> undertones = [
     _UndertoneOption(
@@ -97,7 +100,387 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
           child: BodyMeasurementsPage(
             undertone: undertone,
           ),
-        )
+        ),
+      ),
+    );
+  }
+
+  void _showUndertoneGuide() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.88,
+          ),
+          decoration: const BoxDecoration(
+            color: cream,
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(28),
+            ),
+          ),
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(21, 12, 21, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 42,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFD8C9C2),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 19),
+
+                  Row(
+                    children: [
+                      Container(
+                        width: 47,
+                        height: 47,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF2DFDB),
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                        child: const Icon(
+                          Icons.palette_outlined,
+                          color: berry,
+                          size: 25,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'UNDERTONE GUIDE',
+                              style: TextStyle(
+                                color: berry,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.4,
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              'Find Your Undertone',
+                              style: TextStyle(
+                                color: espresso,
+                                fontSize: 19,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: secondary,
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 13),
+
+                  const Text(
+                    'Not sure which undertone you have? '
+                        'Try these simple checks in natural daylight '
+                        'to help you make a choice.',
+                    style: TextStyle(
+                      color: secondary,
+                      fontSize: 12,
+                      height: 1.6,
+                    ),
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  _guideCard(
+                    number: '01',
+                    title: 'Check Your Veins',
+                    description:
+                    'Look at the veins on the inside of your wrist.',
+                    points: const [
+                      _GuidePoint(
+                        color: Color(0xFF7186B5),
+                        title: 'Blue or Purple',
+                        subtitle: 'Usually Cool',
+                      ),
+                      _GuidePoint(
+                        color: Color(0xFF84966B),
+                        title: 'Green',
+                        subtitle: 'Usually Warm',
+                      ),
+                      _GuidePoint(
+                        color: Color(0xFFB39A85),
+                        title: 'A mix of both',
+                        subtitle: 'Usually Neutral',
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  _guideCard(
+                    number: '02',
+                    title: 'Try Gold and Silver',
+                    description:
+                    'Think about which jewelry makes your skin '
+                        'look more naturally radiant.',
+                    points: const [
+                      _GuidePoint(
+                        color: Color(0xFFB7C4D8),
+                        title: 'Silver Jewelry',
+                        subtitle: 'Usually Cool',
+                      ),
+                      _GuidePoint(
+                        color: Color(0xFFD9B66E),
+                        title: 'Gold Jewelry',
+                        subtitle: 'Usually Warm',
+                      ),
+                      _GuidePoint(
+                        color: Color(0xFFB8A99A),
+                        title: 'Both look good',
+                        subtitle: 'Usually Neutral',
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  _guideCard(
+                    number: '03',
+                    title: 'Look in Natural Light',
+                    description:
+                    'Without makeup, look at your skin near a '
+                        'window during daylight. Avoid colored lighting.',
+                    points: const [
+                      _GuidePoint(
+                        color: Color(0xFFD6A0A9),
+                        title: 'Pink or Rosy',
+                        subtitle: 'Often Cool',
+                      ),
+                      _GuidePoint(
+                        color: Color(0xFFE2BE81),
+                        title: 'Golden or Yellow',
+                        subtitle: 'Often Warm',
+                      ),
+                      _GuidePoint(
+                        color: Color(0xFFB9AD9C),
+                        title: 'Neither is obvious',
+                        subtitle: 'Possibly Neutral',
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1E8DE),
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.lightbulb_outline_rounded,
+                              color: berry,
+                              size: 18,
+                            ),
+                            SizedBox(width: 7),
+                            Text(
+                              'A little tip',
+                              style: TextStyle(
+                                color: espresso,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 7),
+                        Text(
+                          'Your skin tone and undertone are different. '
+                              'Skin tone describes how light or deep your '
+                              'skin looks, while undertone describes the '
+                              'subtle color beneath your skin.',
+                          style: TextStyle(
+                            color: secondary,
+                            fontSize: 11,
+                            height: 1.55,
+                          ),
+                        ),
+                        SizedBox(height: 7),
+                        Text(
+                          'These tests are only general guides. '
+                              'No single test can determine your undertone '
+                              'perfectly. Compare the results together.',
+                          style: TextStyle(
+                            color: secondary,
+                            fontSize: 10,
+                            height: 1.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  SizedBox(
+                    width: double.infinity,
+                    height: 49,
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: berry,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: const Text(
+                        'Got It',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _guideCard({
+    required String number,
+    required String title,
+    required String description,
+    required List<_GuidePoint> points,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: const Color(0xFFEDE1DC),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 29,
+                height: 29,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF3E3DF),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Text(
+                  number,
+                  style: const TextStyle(
+                    color: berry,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    color: espresso,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 8),
+
+          Text(
+            description,
+            style: const TextStyle(
+              color: secondary,
+              fontSize: 10,
+              height: 1.5,
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          ...points.map(
+                (point) => Padding(
+              padding: const EdgeInsets.only(bottom: 9),
+              child: Row(
+                children: [
+                  Container(
+                    width: 13,
+                    height: 13,
+                    decoration: BoxDecoration(
+                      color: point.color,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: const Color(0xFFD8CEC8),
+                        width: 0.7,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      point.title,
+                      style: const TextStyle(
+                        color: espresso,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    point.subtitle,
+                    style: const TextStyle(
+                      color: secondary,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -106,7 +489,7 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
   Widget build(BuildContext context) {
     return BlocListener<ChooseUndertoneCubit, ChooseUndertoneState>(
       listenWhen: (previous, current) =>
-          previous.status != current.status &&
+      previous.status != current.status &&
           current.status == ChooseUndertoneStatus.failure,
       listener: (context, state) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -163,7 +546,7 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
                         const SizedBox(height: 10),
                         const Text(
                           'Choose your skin undertone to help us '
-                          'suggest colors that complement your look.',
+                              'suggest colors that complement your look.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: secondary,
@@ -173,7 +556,7 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
                         ),
                         const SizedBox(height: 25),
                         ...undertones.map(
-                          (option) => Padding(
+                              (option) => Padding(
                             padding: const EdgeInsets.only(bottom: 13),
                             child: _buildUndertoneCard(option),
                           ),
@@ -182,9 +565,12 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
                         const Center(
                           child: Text(
                             'Not sure? You can explore and change '
-                            'your choice later.',
+                                'your choice later.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: secondary, fontSize: 11),
+                            style: TextStyle(
+                              color: secondary,
+                              fontSize: 11,
+                            ),
                           ),
                         ),
                       ],
@@ -211,7 +597,9 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.85),
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFFE8DAD5)),
+              border: Border.all(
+                color: const Color(0xFFE8DAD5),
+              ),
             ),
             child: IconButton(
               onPressed: () => Navigator.of(context).pop(),
@@ -233,7 +621,39 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
             ),
           ),
           const Spacer(),
-          const SizedBox(width: 42),
+          GestureDetector(
+            onTap: _showUndertoneGuide,
+            child: Container(
+              height: 40,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.9),
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(
+                  color: const Color(0xFFE8DAD5),
+                ),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.help_outline_rounded,
+                    size: 16,
+                    color: berry,
+                  ),
+                  SizedBox(width: 5),
+                  Text(
+                    'Guide',
+                    style: TextStyle(
+                      color: berry,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -242,9 +662,9 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
   Widget _buildUndertoneCard(_UndertoneOption option) {
     final isSelected =
         context.select<ChooseUndertoneCubit, String?>(
-          (cubit) => cubit.state.selectedUndertone,
+              (cubit) => cubit.state.selectedUndertone,
         ) ==
-        option.name;
+            option.name;
 
     return GestureDetector(
       onTap: () {
@@ -255,7 +675,9 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
         width: double.infinity,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: option.background.withValues(alpha: isSelected ? 1 : 0.78),
+          color: option.background.withValues(
+            alpha: isSelected ? 1 : 0.78,
+          ),
           borderRadius: BorderRadius.circular(21),
           border: Border.all(
             color: isSelected
@@ -280,7 +702,11 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
                 color: Colors.white.withValues(alpha: 0.75),
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: Icon(option.icon, color: option.accent, size: 27),
+              child: Icon(
+                option.icon,
+                color: option.accent,
+                size: 27,
+              ),
             ),
             const SizedBox(width: 13),
             Expanded(
@@ -314,7 +740,10 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
                         decoration: BoxDecoration(
                           color: color,
                           shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 1.5),
+                          border: Border.all(
+                            color: Colors.white,
+                            width: 1.5,
+                          ),
                         ),
                       );
                     }).toList(),
@@ -333,7 +762,9 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
             ),
             const SizedBox(width: 5),
             Icon(
-              isSelected ? Icons.check_circle_rounded : Icons.circle_outlined,
+              isSelected
+                  ? Icons.check_circle_rounded
+                  : Icons.circle_outlined,
               color: isSelected ? option.accent : Colors.black26,
               size: 22,
             ),
@@ -351,7 +782,8 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
         height: 53,
         child: BlocBuilder<ChooseUndertoneCubit, ChooseUndertoneState>(
           builder: (context, state) {
-            final isSaving = state.status == ChooseUndertoneStatus.saving;
+            final isSaving =
+                state.status == ChooseUndertoneStatus.saving;
 
             return ElevatedButton(
               onPressed: isSaving ? null : _continue,
@@ -365,34 +797,49 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
               ),
               child: isSaving
                   ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2,
-                      ),
-                    )
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2,
+                ),
+              )
                   : const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'CONTINUE',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1.2,
-                          ),
-                        ),
-                        SizedBox(width: 9),
-                        Icon(Icons.arrow_forward_rounded, size: 18),
-                      ],
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    'CONTINUE',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.2,
                     ),
+                  ),
+                  SizedBox(width: 9),
+                  Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 18,
+                  ),
+                ],
+              ),
             );
           },
         ),
       ),
     );
   }
+}
+
+class _GuidePoint {
+  final Color color;
+  final String title;
+  final String subtitle;
+
+  const _GuidePoint({
+    required this.color,
+    required this.title,
+    required this.subtitle,
+  });
 }
 
 class _UndertoneOption {
