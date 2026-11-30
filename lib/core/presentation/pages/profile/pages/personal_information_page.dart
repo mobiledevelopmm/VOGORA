@@ -248,16 +248,6 @@ class _PersonalInformationPageState
               ),
             ),
           ),
-          if (!_isEditing)
-            IconButton(
-              onPressed: () => _startEditing(
-                context.read<AuthCubit>().state,
-              ),
-              icon: const Icon(
-                Icons.edit_outlined,
-                color: berry,
-              ),
-            ),
         ],
       ),
     );

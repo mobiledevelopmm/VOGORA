@@ -220,16 +220,6 @@ class ProfilePage extends StatelessWidget {
                           fontSize: 11,
                         ),
                       ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'EDIT PROFILE  →',
-                      style: TextStyle(
-                        color: ivory,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.3,
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -261,11 +251,6 @@ class ProfilePage extends StatelessWidget {
                       fontSize: 11,
                     ),
                   ),
-                ),
-                Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  color: ivory,
-                  size: 13,
                 ),
               ],
             ),
@@ -384,9 +369,7 @@ class ProfilePage extends StatelessWidget {
         ),
       ),
       child: InkWell(
-        onTap: isLoading
-            ? null
-            : () => _confirmLogout(context),
+        onTap: isLoading ? null : () => _confirmLogout(context),
         borderRadius: BorderRadius.circular(18),
         child: Padding(
           padding: const EdgeInsets.symmetric(
