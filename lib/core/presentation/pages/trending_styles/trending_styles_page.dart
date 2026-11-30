@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../auth/widgets/fashion_background.dart';
+import '../auth/widgets/fashion_background.dart';
 
 class TrendingStylesPage extends StatefulWidget {
   final String gender;
