@@ -272,6 +272,7 @@ class HomePage extends StatelessWidget {
                 height: previewHeight,
                 child: BlocBuilder<HomeCubit, HomeState>(
                   builder: (context, state) {
+                    debugPrint("Trending styles: ${state.trendingOutfits}");
                     return _buildOutfitPreview(
                       context,
                       state: state,
