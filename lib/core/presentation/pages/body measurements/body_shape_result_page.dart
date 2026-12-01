@@ -234,6 +234,7 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Header
+                // Header
                 Row(
                   children: [
                     IconButton(
@@ -242,6 +243,7 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
                         Icons.arrow_back_ios_new_rounded,
                         color: berry,
                       ),
+                      tooltip: 'Back',
                     ),
                     const Expanded(
                       child: Text(
@@ -255,10 +257,18 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 48),
+                    IconButton(
+                      onPressed: () {
+                        Navigator.of(context).popUntil((route) => route.isFirst);
+                      },
+                      icon: const Icon(
+                        Icons.home_rounded,
+                        color: berry,
+                      ),
+                      tooltip: 'Home',
+                    ),
                   ],
                 ),
-
                 const SizedBox(height: 25),
 
                 const Center(
