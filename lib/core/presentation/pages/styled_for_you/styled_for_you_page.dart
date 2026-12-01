@@ -1,5 +1,6 @@
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../../data/datasources/services/outfit_service.dart';
@@ -22,6 +23,7 @@ class StyledForYouPage extends StatefulWidget {
 }
 
 class _StyledForYouPageState extends State<StyledForYouPage> {
+  static const Color coral = Color(0xFFFF5E62);
   static const Color berry = Color(0xFF91475B);
   static const Color espresso = Color(0xFF29211F);
 
@@ -39,6 +41,11 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
   late final OutfitService _outfitService;
   late final Stream<List<OutfitItem>> _outfitsStream;
 
+  final FirebaseFirestore _firestore =
+      FirebaseFirestore.instance;
+
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+
   @override
   void initState() {
     super.initState();
@@ -47,7 +54,7 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
         ? widget.initialCategory!
         : 'All';
 
-    _outfitService = OutfitService(FirebaseFirestore.instance);
+    _outfitService = OutfitService(_firestore);
 
     _outfitsStream = _outfitService.getOutfits(
       gender: widget.gender,
@@ -55,8 +62,78 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
     );
   }
 
-  // Show selected image in the same page using Dialog.
-  void _openImage(String imageURL) {
+  CollectionReference<Map<String, dynamic>> get _savedCollection {
+    final uid = _auth.currentUser!.uid;
+
+    return _firestore
+        .collection('users')
+        .doc(uid)
+        .collection('saved_outfits');
+  }
+
+  DocumentReference<Map<String, dynamic>> _savedDocument(
+      OutfitItem outfit,
+      ) {
+    return _savedCollection.doc('styled_for_you_${outfit.id}');
+  }
+
+  Future<void> _toggleSaved(OutfitItem outfit) async {
+    if (_auth.currentUser == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please login to save outfits.'),
+        ),
+      );
+      return;
+    }
+
+    try {
+      final docRef = _savedDocument(outfit);
+      final doc = await docRef.get();
+
+      if (doc.exists) {
+        await docRef.delete();
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Removed from Saved'),
+          ),
+        );
+      } else {
+        await docRef.set({
+          'id': outfit.id,
+          'title': outfit.title,
+          'description': outfit.description,
+          'category': outfit.category,
+          'gender': outfit.gender,
+          'type': outfit.type,
+          'imageURL': outfit.imageURL,
+          'source': 'styled_for_you',
+          'savedAt': FieldValue.serverTimestamp(),
+        });
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Added to Saved ❤️'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not save outfit: $e'),
+        ),
+      );
+    }
+  }
+
+  void _openImage(OutfitItem outfit) {
     showDialog(
       context: context,
       builder: (dialogContext) {
@@ -69,7 +146,7 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
                 borderRadius: BorderRadius.circular(20),
                 child: InteractiveViewer(
                   child: Image.network(
-                    imageURL,
+                    outfit.imageURL,
                     fit: BoxFit.contain,
                     errorBuilder: (_, _, _) {
                       return const SizedBox(
@@ -86,15 +163,26 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
                   ),
                 ),
               ),
+
               Positioned(
-                right: 8,
                 top: 8,
+                right: 8,
                 child: IconButton(
                   onPressed: () => Navigator.pop(dialogContext),
                   icon: const Icon(
                     Icons.close,
                     color: Colors.white,
                   ),
+                ),
+              ),
+
+              Positioned(
+                top: 12,
+                left: 12,
+                child: _buildHeartButton(
+                  outfit,
+                  size: 32,
+                  iconSize: 18,
                 ),
               ),
             ],
@@ -147,6 +235,82 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
     );
   }
 
+  Widget _buildOutfitCard(OutfitItem outfit) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: GestureDetector(
+        onTap: () => _openImage(outfit),
+        child: Image.network(
+          outfit.imageURL,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) {
+            return const ColoredBox(
+              color: Color(0xFFF1D8D8),
+              child: Icon(
+                Icons.broken_image,
+                color: berry,
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeartButton(
+      OutfitItem outfit, {
+        double size = 34,
+        double iconSize = 19,
+      }) {
+    if (_auth.currentUser == null) {
+      return _heartButton(
+        isSaved: false,
+        size: size,
+        iconSize: iconSize,
+        onPressed: () => _toggleSaved(outfit),
+      );
+    }
+
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: _savedDocument(outfit).snapshots(),
+      builder: (context, snapshot) {
+        final isSaved = snapshot.data?.exists ?? false;
+
+        return _heartButton(
+          isSaved: isSaved,
+          size: size,
+          iconSize: iconSize,
+          onPressed: () => _toggleSaved(outfit),
+        );
+      },
+    );
+  }
+
+  Widget _heartButton({
+    required bool isSaved,
+    required VoidCallback onPressed,
+    double size = 34,
+    double iconSize = 19,
+  }) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.94),
+        shape: BoxShape.circle,
+      ),
+      child: IconButton(
+        padding: EdgeInsets.zero,
+        onPressed: onPressed,
+        icon: Icon(
+          isSaved ? Icons.favorite : Icons.favorite_border,
+          color: isSaved ? coral : berry,
+          size: iconSize,
+        ),
+      ),
+    );
+  }
+
   Widget _buildImageGrid(List<OutfitItem> outfits) {
     if (outfits.isEmpty) {
       return const Center(
@@ -171,27 +335,7 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
         childAspectRatio: 0.68,
       ),
       itemBuilder: (context, index) {
-        final outfit = outfits[index];
-
-        return GestureDetector(
-          onTap: () => _openImage(outfit.imageURL),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            child: Image.network(
-              outfit.imageURL,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) {
-                return const ColoredBox(
-                  color: Color(0xFFF1D8D8),
-                  child: Icon(
-                    Icons.broken_image,
-                    color: berry,
-                  ),
-                );
-              },
-            ),
-          ),
-        );
+        return _buildOutfitCard(outfits[index]);
       },
     );
   }
@@ -202,16 +346,12 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(
-            child: CircularProgressIndicator(
-              color: berry,
-            ),
+            child: CircularProgressIndicator(color: berry),
           );
         }
 
         if (snapshot.hasError) {
-          debugPrint(
-            'Styled For You Error: ${snapshot.error}',
-          );
+          debugPrint('Styled For You Error: ${snapshot.error}');
 
           return const Center(
             child: Text(
@@ -246,12 +386,7 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  12,
-                  15,
-                  20,
-                  8,
-                ),
+                padding: const EdgeInsets.fromLTRB(12, 15, 20, 8),
                 child: Row(
                   children: [
                     IconButton(

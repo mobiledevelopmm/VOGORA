@@ -2,11 +2,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/services.dart';
-
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../auth/cubit/auth_cubit.dart';
 import '../auth/widgets/fashion_background.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:untitled/core/data/datasources/services/outfit_service.dart';
 import 'package:untitled/core/data/models/outfit_item_model.dart';
 
@@ -31,12 +30,10 @@ class HomePage extends StatelessWidget {
     {
       'title': 'Blokecore',
       'folder': 'blokecore',
-      'subtitle': 'Sport-inspired street fashion',
     },
     {
       'title': 'Modern Preppy',
       'folder': 'Modern_Preppy',
-      'subtitle': 'Classic and modern fashion',
     },
   ];
 
@@ -105,7 +102,6 @@ class HomePage extends StatelessWidget {
       if (matchingAssets.isNotEmpty) {
         previews.add({
           'title': category['title']!,
-          'subtitle': category['subtitle']!,
           'image': matchingAssets.first,
         });
       }
@@ -279,7 +275,8 @@ class HomePage extends StatelessWidget {
               ),
 
               const SizedBox(height: 23),
-// Styled for You
+
+              // Styled for You
               _sectionHeader(
                 title: 'Styled for You',
                 subtitle: 'Looks selected for your personal style',
@@ -294,12 +291,14 @@ class HomePage extends StatelessWidget {
               SizedBox(
                 height: previewHeight,
                 child: StreamBuilder<List<OutfitItem>>(
-                  stream: OutfitService(FirebaseFirestore.instance).getOutfits(
+                  stream: OutfitService(FirebaseFirestore.instance)
+                      .getOutfits(
                     gender: gender,
                     type: 'styled_for_you',
                   ),
                   builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
+                    if (snapshot.connectionState ==
+                        ConnectionState.waiting) {
                       return const Center(
                         child: CircularProgressIndicator(color: berry),
                       );
@@ -318,12 +317,14 @@ class HomePage extends StatelessWidget {
 
                     final casual = outfits.where(
                           (outfit) =>
-                      outfit.category.trim().toLowerCase() == 'casual',
+                      outfit.category.trim().toLowerCase() ==
+                          'casual',
                     ).toList();
 
                     final korean = outfits.where(
                           (outfit) =>
-                      outfit.category.trim().toLowerCase() == 'korean',
+                      outfit.category.trim().toLowerCase() ==
+                          'korean',
                     ).toList();
 
                     final previewOutfits = <OutfitItem>[];
@@ -348,7 +349,8 @@ class HomePage extends StatelessWidget {
                     return ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: previewOutfits.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 13),
+                      separatorBuilder: (_, _) =>
+                      const SizedBox(width: 13),
                       itemBuilder: (context, index) {
                         final outfit = previewOutfits[index];
 
@@ -367,6 +369,7 @@ class HomePage extends StatelessWidget {
                   },
                 ),
               ),
+
               const SizedBox(height: 22),
 
               // Trending Styles
@@ -395,6 +398,15 @@ class HomePage extends StatelessWidget {
                       );
                     }
 
+                    if (snapshot.hasError) {
+                      return const Center(
+                        child: Text(
+                          'Unable to load trending styles',
+                          style: TextStyle(color: secondary),
+                        ),
+                      );
+                    }
+
                     final previews = snapshot.data ?? [];
 
                     if (previews.isEmpty) {
@@ -416,7 +428,6 @@ class HomePage extends StatelessWidget {
 
                         return _AssetPreviewCard(
                           title: item['title']!,
-                          subtitle: item['subtitle']!,
                           imagePath: item['image']!,
                           onTap: () => _openCollection(
                             context,
@@ -552,18 +563,23 @@ class _PreviewCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 21,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 11,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
@@ -580,13 +596,11 @@ class _PreviewCard extends StatelessWidget {
 // Trending Styles local asset card
 class _AssetPreviewCard extends StatelessWidget {
   final String title;
-  final String subtitle;
   final String imagePath;
   final VoidCallback onTap;
 
   const _AssetPreviewCard({
     required this.title,
-    required this.subtitle,
     required this.imagePath,
     required this.onTap,
   });
@@ -632,26 +646,15 @@ class _AssetPreviewCard extends StatelessWidget {
                 left: 14,
                 right: 12,
                 bottom: 16,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 21,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
