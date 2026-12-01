@@ -11,10 +11,12 @@ import 'cubit/body_measurements_state.dart';
 
 class BodyMeasurementsPage extends StatefulWidget {
   final String undertone;
+  final bool isEditing;
 
   const BodyMeasurementsPage({
     super.key,
     required this.undertone,
+    this.isEditing = false,
   });
 
   @override
@@ -38,13 +40,49 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
   final _waistController = TextEditingController();
   final _hipController = TextEditingController();
 
-  // Each measurement has its own unit.
   String _heightUnit = 'cm';
   String _weightUnit = 'kg';
   String _shoulderUnit = 'cm';
   String _bustUnit = 'cm';
   String _waistUnit = 'cm';
   String _hipUnit = 'cm';
+
+  @override
+  void initState() {
+    super.initState();
+
+    if (widget.isEditing) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _loadSavedMeasurements();
+      });
+    }
+  }
+
+  Future<void> _loadSavedMeasurements() async {
+    final cubit = context.read<BodyMeasurementsCubit>();
+
+    await cubit.loadSavedMeasurements();
+
+    if (!mounted) return;
+
+    final state = cubit.state;
+
+    setState(() {
+      _heightController.text = state.height?.toString() ?? '';
+      _weightController.text = state.weight?.toString() ?? '';
+      _shoulderController.text = state.shoulder?.toString() ?? '';
+      _bustController.text = state.bust?.toString() ?? '';
+      _waistController.text = state.waist?.toString() ?? '';
+      _hipController.text = state.hip?.toString() ?? '';
+
+      _heightUnit = state.heightUnit ?? 'cm';
+      _weightUnit = state.weightUnit ?? 'kg';
+      _shoulderUnit = state.shoulderUnit ?? 'cm';
+      _bustUnit = state.bustUnit ?? 'cm';
+      _waistUnit = state.waistUnit ?? 'cm';
+      _hipUnit = state.hipUnit ?? 'cm';
+    });
+  }
 
   @override
   void dispose() {
@@ -120,13 +158,13 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
     return null;
   }
 
-
   Future<void> _onCalculate() async {
+    FocusScope.of(context).unfocus();
+
     if (!_formKey.currentState!.validate()) return;
 
     final cubit = context.read<BodyMeasurementsCubit>();
 
-    // Get the current user's gender.
     final gender =
         context.read<AuthCubit>().state.userGender ?? 'Female';
 
@@ -152,6 +190,13 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
 
     if (bodyShape == null) return;
 
+    // Profile edit mode: save and return to Profile Page.
+    if (widget.isEditing) {
+      Navigator.pop(context, true);
+      return;
+    }
+
+    // Original onboarding flow.
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -163,7 +208,6 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
       ),
     );
   }
-
 
   // Individual measurement field with its own unit selector.
   Widget _buildMeasurementField({
@@ -369,327 +413,345 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
       },
       child: FashionBackground(
         overlayOpacity: 0.88,
-        child: Scaffold(
-          backgroundColor: Colors.transparent,
-          body: SafeArea(
-            child: Column(
-              children: [
-                // Header
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        onPressed: () => Navigator.pop(context),
-                        icon: const Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: berry,
-                          size: 20,
-                        ),
-                      ),
-                      const Expanded(
-                        child: Text(
-                          'BODY MEASUREMENTS',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () => FocusScope.of(context).unfocus(),
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            body: SafeArea(
+              child: Column(
+                children: [
+                  // Header
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(
+                            Icons.arrow_back_ios_new_rounded,
                             color: berry,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1.5,
+                            size: 20,
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 48),
-                    ],
-                  ),
-                ),
-
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(
-                      22,
-                      12,
-                      22,
-                      28,
-                    ),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Introduction
-                          const Text(
-                            'Let’s Find Your\nBody Shape',
-                            style: TextStyle(
-                              color: espresso,
-                              fontSize: 27,
-                              height: 1.2,
+                        Expanded(
+                          child: Text(
+                            widget.isEditing
+                                ? 'EDIT BODY PROFILE'
+                                : 'BODY MEASUREMENTS',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: berry,
+                              fontSize: 14,
                               fontWeight: FontWeight.w900,
+                              letterSpacing: 1.5,
                             ),
                           ),
-                          const SizedBox(height: 9),
-                          const Text(
-                            'Enter your body measurements to discover '
-                                'the styles that complement your shape.',
-                            style: TextStyle(
-                              color: secondary,
-                              fontSize: 12,
-                              height: 1.6,
-                            ),
-                          ),
+                        ),
+                        const SizedBox(width: 48),
+                      ],
+                    ),
+                  ),
 
-                          const SizedBox(height: 20),
-
-                          // Gender and undertone
-                          Container(
-                            padding: const EdgeInsets.all(15),
-                            decoration: BoxDecoration(
-                              color: softRose.withValues(alpha: 0.85),
-                              borderRadius: BorderRadius.circular(17),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(
+                        22,
+                        12,
+                        22,
+                        28,
+                      ),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Introduction
+                            Text(
+                              widget.isEditing
+                                  ? 'Update Your\nBody Profile'
+                                  : 'Let’s Find Your\nBody Shape',
+                              style: const TextStyle(
+                                color: espresso,
+                                fontSize: 27,
+                                height: 1.2,
+                                fontWeight: FontWeight.w900,
+                              ),
                             ),
-                            child: Row(
+                            const SizedBox(height: 9),
+                            Text(
+                              widget.isEditing
+                                  ? 'Update your measurements to keep your '
+                                  'personal style profile accurate.'
+                                  : 'Enter your body measurements to discover '
+                                  'the styles that complement your shape.',
+                              style: const TextStyle(
+                                color: secondary,
+                                fontSize: 12,
+                                height: 1.6,
+                              ),
+                            ),
+
+                            const SizedBox(height: 20),
+
+                            // Gender and undertone
+                            Container(
+                              padding: const EdgeInsets.all(15),
+                              decoration: BoxDecoration(
+                                color: softRose.withValues(alpha: 0.85),
+                                borderRadius: BorderRadius.circular(17),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.checkroom_rounded,
+                                    color: berry,
+                                    size: 25,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          gender,
+                                          style: const TextStyle(
+                                            color: espresso,
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          'Undertone: ${widget.undertone}',
+                                          style: const TextStyle(
+                                            color: secondary,
+                                            fontSize: 11,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            const SizedBox(height: 25),
+
+                            // Additional measurements
+                            _buildSectionTitle(
+                              'Additional Information',
+                              'You can skip these if you do not know them.',
+                            ),
+
+                            const SizedBox(height: 15),
+
+                            _buildMeasurementField(
+                              label: 'Height',
+                              hint: 'Enter your height',
+                              controller: _heightController,
+                              isRequired: false,
+                              selectedUnit: _heightUnit,
+                              availableUnits: const ['cm', 'in'],
+                              onUnitChanged: (value) {
+                                _heightUnit = value;
+                              },
+                            ),
+
+                            const SizedBox(height: 15),
+
+                            _buildMeasurementField(
+                              label: 'Weight',
+                              hint: 'Enter your weight',
+                              controller: _weightController,
+                              isRequired: false,
+                              selectedUnit: _weightUnit,
+                              availableUnits: const ['kg', 'lb'],
+                              onUnitChanged: (value) {
+                                _weightUnit = value;
+                              },
+                            ),
+
+                            const SizedBox(height: 15),
+
+                            _buildMeasurementField(
+                              label: 'Shoulder',
+                              hint: 'Enter shoulder measurement',
+                              controller: _shoulderController,
+                              isRequired: false,
+                              selectedUnit: _shoulderUnit,
+                              availableUnits: const ['cm', 'in'],
+                              onUnitChanged: (value) {
+                                _shoulderUnit = value;
+                              },
+                            ),
+
+                            const SizedBox(height: 25),
+
+                            // Required measurements
+                            _buildSectionTitle(
+                              'Body Shape Measurements',
+                              'These three measurements are required.',
+                            ),
+
+                            const SizedBox(height: 15),
+
+                            _buildMeasurementField(
+                              label: isMale ? 'Chest' : 'Bust',
+                              hint:
+                              'Enter your ${isMale ? 'chest' : 'bust'} measurement',
+                              controller: _bustController,
+                              isRequired: true,
+                              selectedUnit: _bustUnit,
+                              availableUnits: const ['cm', 'in'],
+                              onUnitChanged: (value) {
+                                _bustUnit = value;
+                              },
+                            ),
+
+                            const SizedBox(height: 15),
+
+                            _buildMeasurementField(
+                              label: 'Waist',
+                              hint: 'Enter your waist measurement',
+                              controller: _waistController,
+                              isRequired: true,
+                              selectedUnit: _waistUnit,
+                              availableUnits: const ['cm', 'in'],
+                              onUnitChanged: (value) {
+                                _waistUnit = value;
+                              },
+                            ),
+
+                            const SizedBox(height: 15),
+
+                            _buildMeasurementField(
+                              label: 'Hip',
+                              hint: 'Enter your hip measurement',
+                              controller: _hipController,
+                              isRequired: true,
+                              selectedUnit: _hipUnit,
+                              availableUnits: const ['cm', 'in'],
+                              onUnitChanged: (value) {
+                                _hipUnit = value;
+                              },
+                            ),
+
+                            const SizedBox(height: 13),
+
+                            const Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Icon(
-                                  Icons.checkroom_rounded,
+                                Icon(
+                                  Icons.info_outline_rounded,
                                   color: berry,
-                                  size: 25,
+                                  size: 16,
                                 ),
-                                const SizedBox(width: 12),
+                                SizedBox(width: 7),
                                 Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                    CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        gender,
-                                        style: const TextStyle(
-                                          color: espresso,
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 13,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        'Undertone: ${widget.undertone}',
-                                        style: const TextStyle(
-                                          color: secondary,
-                                          fontSize: 11,
-                                        ),
-                                      ),
-                                    ],
+                                  child: Text(
+                                    'Bust/Chest, Waist and Hip are required '
+                                        'to calculate your body shape.',
+                                    style: TextStyle(
+                                      color: secondary,
+                                      fontSize: 10,
+                                      height: 1.5,
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
-                          ),
 
-                          const SizedBox(height: 25),
+                            const SizedBox(height: 28),
 
-                          // Additional measurements
-                          _buildSectionTitle(
-                            'Additional Information',
-                            'You can skip these if you do not know them.',
-                          ),
+                            // Save / Calculate button
+                            BlocBuilder<
+                                BodyMeasurementsCubit,
+                                BodyMeasurementsState>(
+                              builder: (context, state) {
+                                final isSaving =
+                                    state.status ==
+                                        BodyMeasurementsStatus.saving;
 
-                          const SizedBox(height: 15),
+                                final isLoading =
+                                    state.status ==
+                                        BodyMeasurementsStatus.loading;
 
-                          _buildMeasurementField(
-                            label: 'Height',
-                            hint: 'Enter your height',
-                            controller: _heightController,
-                            isRequired: false,
-                            selectedUnit: _heightUnit,
-                            availableUnits: const ['cm', 'in'],
-                            onUnitChanged: (value) {
-                              _heightUnit = value;
-                            },
-                          ),
+                                final isBusy = isSaving || isLoading;
 
-                          const SizedBox(height: 15),
-
-                          _buildMeasurementField(
-                            label: 'Weight',
-                            hint: 'Enter your weight',
-                            controller: _weightController,
-                            isRequired: false,
-                            selectedUnit: _weightUnit,
-                            availableUnits: const ['kg', 'lb'],
-                            onUnitChanged: (value) {
-                              _weightUnit = value;
-                            },
-                          ),
-
-                          const SizedBox(height: 15),
-
-                          _buildMeasurementField(
-                            label: 'Shoulder',
-                            hint: 'Enter shoulder measurement',
-                            controller: _shoulderController,
-                            isRequired: false,
-                            selectedUnit: _shoulderUnit,
-                            availableUnits: const ['cm', 'in'],
-                            onUnitChanged: (value) {
-                              _shoulderUnit = value;
-                            },
-                          ),
-
-                          const SizedBox(height: 25),
-
-                          // Required measurements
-                          _buildSectionTitle(
-                            'Body Shape Measurements',
-                            'These three measurements are required.',
-                          ),
-
-                          const SizedBox(height: 15),
-
-                          _buildMeasurementField(
-                            label: isMale ? 'Chest' : 'Bust',
-                            hint:
-                            'Enter your ${isMale ? 'chest' : 'bust'} measurement',
-                            controller: _bustController,
-                            isRequired: true,
-                            selectedUnit: _bustUnit,
-                            availableUnits: const ['cm', 'in'],
-                            onUnitChanged: (value) {
-                              _bustUnit = value;
-                            },
-                          ),
-
-                          const SizedBox(height: 15),
-
-                          _buildMeasurementField(
-                            label: 'Waist',
-                            hint: 'Enter your waist measurement',
-                            controller: _waistController,
-                            isRequired: true,
-                            selectedUnit: _waistUnit,
-                            availableUnits: const ['cm', 'in'],
-                            onUnitChanged: (value) {
-                              _waistUnit = value;
-                            },
-                          ),
-
-                          const SizedBox(height: 15),
-
-                          _buildMeasurementField(
-                            label: 'Hip',
-                            hint: 'Enter your hip measurement',
-                            controller: _hipController,
-                            isRequired: true,
-                            selectedUnit: _hipUnit,
-                            availableUnits: const ['cm', 'in'],
-                            onUnitChanged: (value) {
-                              _hipUnit = value;
-                            },
-                          ),
-
-                          const SizedBox(height: 13),
-
-                          const Row(
-                            crossAxisAlignment:
-                            CrossAxisAlignment.start,
-                            children: [
-                              Icon(
-                                Icons.info_outline_rounded,
-                                color: berry,
-                                size: 16,
-                              ),
-                              SizedBox(width: 7),
-                              Expanded(
-                                child: Text(
-                                  'Bust/Chest, Waist and Hip are required '
-                                      'to calculate your body shape.',
-                                  style: TextStyle(
-                                    color: secondary,
-                                    fontSize: 10,
-                                    height: 1.5,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-
-                          const SizedBox(height: 28),
-
-                          // Calculate button
-                          BlocBuilder<
-                              BodyMeasurementsCubit,
-                              BodyMeasurementsState>(
-                            builder: (context, state) {
-                              final isSaving =
-                                  state.status ==
-                                      BodyMeasurementsStatus.saving;
-
-                              return SizedBox(
-                                width: double.infinity,
-                                height: 54,
-                                child: ElevatedButton(
-                                  onPressed:
-                                  isSaving ? null : _onCalculate,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: berry,
-                                    foregroundColor: Colors.white,
-                                    disabledBackgroundColor:
-                                    berry.withValues(alpha: 0.7),
-                                    elevation: 3,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius:
-                                      BorderRadius.circular(16),
+                                return SizedBox(
+                                  width: double.infinity,
+                                  height: 54,
+                                  child: ElevatedButton(
+                                    onPressed:
+                                    isBusy ? null : _onCalculate,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: berry,
+                                      foregroundColor: Colors.white,
+                                      disabledBackgroundColor:
+                                      berry.withValues(alpha: 0.7),
+                                      elevation: 3,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                        BorderRadius.circular(16),
+                                      ),
                                     ),
-                                  ),
-                                  child: isSaving
-                                      ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child:
-                                    CircularProgressIndicator(
-                                      strokeWidth: 2.5,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                      : const Row(
-                                    mainAxisAlignment:
-                                    MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        'Calculate My Body Shape',
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          fontWeight:
-                                          FontWeight.w800,
+                                    child: isBusy
+                                        ? const SizedBox(
+                                      width: 22,
+                                      height: 22,
+                                      child:
+                                      CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                        : Row(
+                                      mainAxisAlignment:
+                                      MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          widget.isEditing
+                                              ? 'Save Changes'
+                                              : 'Calculate My Body Shape',
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            fontWeight:
+                                            FontWeight.w800,
+                                          ),
                                         ),
-                                      ),
-                                      SizedBox(width: 9),
-                                      Icon(
-                                        Icons.arrow_forward_rounded,
-                                        size: 19,
-                                      ),
-                                    ],
+                                        const SizedBox(width: 9),
+                                        const Icon(
+                                          Icons.arrow_forward_rounded,
+                                          size: 19,
+                                        ),
+                                      ],
+                                    ),
                                   ),
+                                );
+                              },
+                            ),
+
+                            const SizedBox(height: 12),
+
+                            const Center(
+                              child: Text(
+                                'Your measurements are used for styling recommendations.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: secondary,
+                                  fontSize: 9,
                                 ),
-                              );
-                            },
-                          ),
-
-                          const SizedBox(height: 12),
-
-                          const Center(
-                            child: Text(
-                              'Your measurements are used for styling recommendations.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: secondary,
-                                fontSize: 9,
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

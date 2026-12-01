@@ -4,19 +4,218 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:untitled/core/presentation/pages/profile/pages/personal_information_page.dart';
 
+import '../../../data/services/style_profile_service.dart';
 import '../auth/cubit/auth_cubit.dart';
 import '../auth/cubit/auth_state.dart';
 import '../auth/widgets/fashion_background.dart';
+import '../body measurements/body_measurements_page.dart';
+import '../body measurements/cubit/body_measurements_cubit.dart';
 
-class ProfilePage extends StatelessWidget {
+class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
 
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
   static const Color espresso = Color(0xFF29211F);
   static const Color coral = Color(0xFFFF5E62);
   static const Color peach = Color(0xFFFF9966);
   static const Color berry = Color(0xFF91475B);
   static const Color dustyRose = Color(0xFFD7AAA5);
   static const Color ivory = Color(0xFFFFFAF5);
+
+  final StyleProfileService _styleProfileService =
+  StyleProfileService();
+
+  Map<String, dynamic>? _styleProfile;
+  bool _isLoadingProfile = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStyleProfile();
+  }
+
+  Future<void> _loadStyleProfile() async {
+    try {
+      final profile =
+      await _styleProfileService.getStyleProfile();
+
+      if (!mounted) return;
+
+      setState(() {
+        _styleProfile = profile;
+        _isLoadingProfile = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _isLoadingProfile = false;
+      });
+    }
+  }
+
+  Future<void> _openSkinTone() async {
+    final currentUndertone =
+    _styleProfile?['undertone'] as String?;
+
+    String selectedUndertone =
+        currentUndertone ?? 'Cool';
+
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: ivory,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(22),
+              ),
+              title: const Text(
+                'Choose Your Undertone',
+                style: TextStyle(
+                  color: espresso,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: ['Cool', 'Warm', 'Neutral'].map((tone) {
+                  final isSelected =
+                      selectedUndertone == tone;
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 9),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? dustyRose.withValues(alpha: 0.25)
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(13),
+                      border: Border.all(
+                        color: isSelected
+                            ? berry
+                            : dustyRose.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: RadioListTile<String>(
+                      value: tone,
+                      groupValue: selectedUndertone,
+                      activeColor: berry,
+                      title: Text(
+                        tone,
+                        style: const TextStyle(
+                          color: espresso,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                      onChanged: (value) {
+                        if (value == null) return;
+
+                        setDialogState(() {
+                          selectedUndertone = value;
+                        });
+                      },
+                    ),
+                  );
+                }).toList(),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () =>
+                      Navigator.pop(dialogContext),
+                  child: const Text(
+                    'Cancel',
+                    style: TextStyle(color: berry),
+                  ),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: berry,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                  ),
+                  onPressed: () {
+                    Navigator.pop(
+                      dialogContext,
+                      selectedUndertone,
+                    );
+                  },
+                  child: const Text('Save'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (result == null || !mounted) return;
+
+    try {
+      await _styleProfileService.saveUndertone(result);
+
+      if (!mounted) return;
+
+      await _loadStyleProfile();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Skin tone updated successfully.'),
+          backgroundColor: berry,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to update skin tone. Please try again.'),
+          backgroundColor: coral,
+        ),
+      );
+    }
+  }
+
+  Future<void> _openBodyProfile() async {
+    final undertone =
+        _styleProfile?['undertone'] as String? ?? 'Neutral';
+
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BlocProvider(
+          create: (_) => BodyMeasurementsCubit(
+            _styleProfileService,
+          ),
+          child: BodyMeasurementsPage(
+            undertone: undertone,
+            isEditing: true,
+          ),
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+
+    if (result == true) {
+      await _loadStyleProfile();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Body profile updated successfully.'),
+          backgroundColor: berry,
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,11 +226,22 @@ class ProfilePage extends StatelessWidget {
         }
       },
       builder: (context, state) {
+        final bodyShape =
+        _styleProfile?['bodyShape'] as String?;
+
+        final undertone =
+        _styleProfile?['undertone'] as String?;
+
         return FashionBackground(
           overlayOpacity: 0.88,
           child: SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
+              padding: const EdgeInsets.fromLTRB(
+                20,
+                20,
+                20,
+                110,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -44,42 +254,62 @@ class ProfilePage extends StatelessWidget {
                   const SizedBox(height: 28),
                   _buildSectionTitle('MY STYLE PROFILE'),
                   const SizedBox(height: 14),
+
                   _buildMenuCard(
                     icon: Icons.person_outline_rounded,
                     title: 'Personal Information',
-                    subtitle: 'Your personal details and account information',
+                    subtitle:
+                    'Your personal details and account information',
                     onTap: () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => const PersonalInformationPage(),
+                          builder: (_) =>
+                          const PersonalInformationPage(),
                         ),
                       );
                     },
                   ),
+
                   _buildMenuCard(
                     icon: Icons.palette_outlined,
                     title: 'Skin Tone',
-                    subtitle: 'Your skin tone and undertone',
-                    onTap: () {},
+                    subtitle: _isLoadingProfile
+                        ? 'Loading your skin tone...'
+                        : undertone != null
+                        ? 'Your undertone: $undertone'
+                        : 'Choose your skin undertone',
+                    onTap: _isLoadingProfile
+                        ? () {}
+                        : _openSkinTone,
                   ),
+
                   _buildMenuCard(
                     icon: Icons.straighten_rounded,
                     title: 'Body Profile',
-                    subtitle: 'Your body shape and measurements',
-                    onTap: () {},
+                    subtitle: _isLoadingProfile
+                        ? 'Loading your body profile...'
+                        : bodyShape != null
+                        ? 'Your body shape: $bodyShape'
+                        : 'Add your body measurements',
+                    onTap: _isLoadingProfile
+                        ? () {}
+                        : _openBodyProfile,
                   ),
+
                   _buildMenuCard(
                     icon: Icons.checkroom_outlined,
                     title: 'Style Preference',
                     subtitle: 'Your favorite fashion styles',
                     onTap: () {},
                   ),
+
                   const SizedBox(height: 28),
                   _buildSectionTitle('ACCOUNT'),
                   const SizedBox(height: 14),
                   _buildLogoutButton(context, state),
                   const SizedBox(height: 24),
+
                   Center(
                     child: Text(
                       'VOGORA  •  YOUR PERSONAL STYLE',
@@ -416,7 +646,6 @@ class ProfilePage extends StatelessWidget {
     );
   }
 
-
   Future<void> _confirmLogout(BuildContext context) async {
     final shouldLogout = await showDialog<bool>(
       context: context,
@@ -482,7 +711,7 @@ class ProfilePage extends StatelessWidget {
       },
     );
 
-  if (shouldLogout == true && context.mounted) {
+    if (shouldLogout == true && context.mounted) {
       await context.read<AuthCubit>().logout();
     }
   }

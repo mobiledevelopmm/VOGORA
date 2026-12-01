@@ -14,6 +14,78 @@ class BodyMeasurementsCubit extends Cubit<BodyMeasurementsState> {
     return unit == 'in' ? value * 2.54 : value;
   }
 
+  double _toDouble(dynamic value) {
+    if (value is num) return value.toDouble();
+    return double.tryParse(value?.toString() ?? '') ?? 0.0;
+  }
+
+  // Load the current user's saved body measurements from Firestore.
+  Future<void> loadSavedMeasurements() async {
+    emit(
+      state.copyWith(
+        status: BodyMeasurementsStatus.loading,
+        errorMessage: null,
+      ),
+    );
+
+    try {
+      final profile = await _styleProfileService.getStyleProfile();
+
+      if (profile == null) {
+        emit(
+          state.copyWith(
+            status: BodyMeasurementsStatus.initial,
+            errorMessage: null,
+          ),
+        );
+        return;
+      }
+
+      final measurements =
+      profile['bodyMeasurements'] as Map<String, dynamic>?;
+
+      if (measurements == null) {
+        emit(
+          state.copyWith(
+            status: BodyMeasurementsStatus.initial,
+            errorMessage: null,
+          ),
+        );
+        return;
+      }
+
+      final units =
+          measurements['units'] as Map<String, dynamic>? ?? {};
+
+      emit(
+        state.copyWith(
+          status: BodyMeasurementsStatus.success,
+          height: _toDouble(measurements['height']),
+          weight: _toDouble(measurements['weight']),
+          shoulder: _toDouble(measurements['shoulder']),
+          bust: _toDouble(measurements['bust']),
+          waist: _toDouble(measurements['waist']),
+          hip: _toDouble(measurements['hip']),
+          heightUnit: units['height']?.toString() ?? 'cm',
+          weightUnit: units['weight']?.toString() ?? 'kg',
+          shoulderUnit: units['shoulder']?.toString() ?? 'cm',
+          bustUnit: units['bust']?.toString() ?? 'cm',
+          waistUnit: units['waist']?.toString() ?? 'cm',
+          hipUnit: units['hip']?.toString() ?? 'cm',
+          bodyShape: profile['bodyShape']?.toString(),
+          errorMessage: null,
+        ),
+      );
+    } catch (error) {
+      emit(
+        state.copyWith(
+          status: BodyMeasurementsStatus.failure,
+          errorMessage: 'Unable to load your saved measurements.',
+        ),
+      );
+    }
+  }
+
   Future<bool> calculateAndSave({
     required String gender,
     required double height,
@@ -167,34 +239,26 @@ class BodyMeasurementsCubit extends Cubit<BodyMeasurementsState> {
     required double waist,
     required double hip,
   }) {
-    // Oval: waist is approximately as large as or larger
-    // than both chest and hips.
     if (waist >= bust * 0.95 &&
         waist >= hip * 0.95) {
       return 'Oval';
     }
 
-    // Triangle: lower body is noticeably wider.
     if (hip > bust * 1.05 ||
         waist > bust * 1.05) {
       return 'Triangle';
     }
 
-    // Inverted Triangle: chest is noticeably wider
-    // than both waist and hips.
     if (bust > waist * 1.10 &&
         bust > hip * 1.10) {
       return 'Inverted Triangle';
     }
 
-    // Trapezoid: chest is moderately wider
-    // than waist, with relatively balanced hips.
     if (bust > waist * 1.05 &&
         bust >= hip * 0.95) {
       return 'Trapezoid';
     }
 
-    // Rectangle: measurements are relatively balanced.
     return 'Rectangle';
   }
 }
