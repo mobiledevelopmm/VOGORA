@@ -120,12 +120,18 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
     return null;
   }
 
+
   Future<void> _onCalculate() async {
     if (!_formKey.currentState!.validate()) return;
 
     final cubit = context.read<BodyMeasurementsCubit>();
 
+    // Get the current user's gender.
+    final gender =
+        context.read<AuthCubit>().state.userGender ?? 'Female';
+
     final success = await cubit.calculateAndSave(
+      gender: gender,
       height: double.tryParse(_heightController.text) ?? 0.0,
       weight: double.tryParse(_weightController.text) ?? 0.0,
       shoulder: double.tryParse(_shoulderController.text) ?? 0.0,
@@ -151,13 +157,13 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
       MaterialPageRoute(
         builder: (_) => BodyShapeResultPage(
           bodyShape: bodyShape,
-          gender:
-          context.read<AuthCubit>().state.userGender ?? 'Female',
+          gender: gender,
           undertone: widget.undertone,
         ),
       ),
     );
   }
+
 
   // Individual measurement field with its own unit selector.
   Widget _buildMeasurementField({

@@ -30,9 +30,6 @@ class OutfitService {
 
     final normalizedType = type.trim().toLowerCase();
 
-    debugPrint('========== OUTFIT DEBUG ==========');
-    debugPrint('Gender: $normalizedGender');
-    debugPrint('Type: $normalizedType');
 
     final controller = StreamController<List<OutfitItem>>();
 
@@ -93,10 +90,7 @@ class OutfitService {
                 categoryData[categoryName] ?? [],
               );
             }
-
-            debugPrint('TOTAL OUTFITS: ${allOutfits.length}');
-            debugPrint('==================================');
-
+            
             controller.add(allOutfits);
           }
         },

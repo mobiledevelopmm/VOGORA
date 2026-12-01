@@ -1,3 +1,4 @@
+
 import 'package:flutter/cupertino.dart';
 
 class OutfitItem {
@@ -9,6 +10,7 @@ class OutfitItem {
   final String type;
   final String imageURL;
   final bool isActive;
+  final List<String> suitableBodyShapes;
 
   const OutfitItem({
     this.id = '',
@@ -19,15 +21,15 @@ class OutfitItem {
     this.type = 'styled_for_you',
     required this.imageURL,
     this.isActive = true,
+    this.suitableBodyShapes = const [],
   });
 
   factory OutfitItem.fromFirestore(
       String id,
       Map<String, dynamic> data,
       ) {
-    debugPrint('DOCUMENT ID: $id');
-    debugPrint('IMAGE URL VALUE: ${data['imageURL']}');
-    debugPrint('IMAGE URL TYPE: ${data['imageURL'].runtimeType}');
+    final bodyShapes = data['suitableBodyShapes'];
+
     return OutfitItem(
       id: id,
       title: data['name']?.toString() ?? '',
@@ -39,6 +41,11 @@ class OutfitItem {
           data['imageUrl']?.toString() ??
           '',
       isActive: data['isActive'] != false,
+      suitableBodyShapes: bodyShapes is List
+          ? bodyShapes
+          .map((shape) => shape.toString())
+          .toList()
+          : const [],
     );
   }
 }

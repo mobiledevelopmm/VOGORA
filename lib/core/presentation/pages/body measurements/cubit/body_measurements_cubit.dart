@@ -15,6 +15,7 @@ class BodyMeasurementsCubit extends Cubit<BodyMeasurementsState> {
   }
 
   Future<bool> calculateAndSave({
+    required String gender,
     required double height,
     required double weight,
     required double shoulder,
@@ -46,18 +47,17 @@ class BodyMeasurementsCubit extends Cubit<BodyMeasurementsState> {
     );
 
     try {
-      // Convert body shape measurements to cm before calculation.
       final bustCm = _toCm(bust, bustUnit);
       final waistCm = _toCm(waist, waistUnit);
       final hipCm = _toCm(hip, hipUnit);
 
       final bodyShape = _calculateBodyShape(
+        gender: gender,
         bust: bustCm,
         waist: waistCm,
         hip: hipCm,
       );
 
-      // Save original values with their individual units.
       await _styleProfileService.saveBodyMeasurements(
         height: height,
         weight: weight,
@@ -99,6 +99,30 @@ class BodyMeasurementsCubit extends Cubit<BodyMeasurementsState> {
   }
 
   String _calculateBodyShape({
+    required String gender,
+    required double bust,
+    required double waist,
+    required double hip,
+  }) {
+    final normalizedGender = gender.trim().toLowerCase();
+
+    if (normalizedGender == 'male') {
+      return _calculateMaleBodyShape(
+        bust: bust,
+        waist: waist,
+        hip: hip,
+      );
+    }
+
+    return _calculateFemaleBodyShape(
+      bust: bust,
+      waist: waist,
+      hip: hip,
+    );
+  }
+
+  // FEMALE BODY SHAPES
+  String _calculateFemaleBodyShape({
     required double bust,
     required double waist,
     required double hip,
@@ -134,6 +158,43 @@ class BodyMeasurementsCubit extends Cubit<BodyMeasurementsState> {
       return 'Inverted Triangle';
     }
 
+    return 'Rectangle';
+  }
+
+  // MALE BODY SHAPES
+  String _calculateMaleBodyShape({
+    required double bust,
+    required double waist,
+    required double hip,
+  }) {
+    // Oval: waist is approximately as large as or larger
+    // than both chest and hips.
+    if (waist >= bust * 0.95 &&
+        waist >= hip * 0.95) {
+      return 'Oval';
+    }
+
+    // Triangle: lower body is noticeably wider.
+    if (hip > bust * 1.05 ||
+        waist > bust * 1.05) {
+      return 'Triangle';
+    }
+
+    // Inverted Triangle: chest is noticeably wider
+    // than both waist and hips.
+    if (bust > waist * 1.10 &&
+        bust > hip * 1.10) {
+      return 'Inverted Triangle';
+    }
+
+    // Trapezoid: chest is moderately wider
+    // than waist, with relatively balanced hips.
+    if (bust > waist * 1.05 &&
+        bust >= hip * 0.95) {
+      return 'Trapezoid';
+    }
+
+    // Rectangle: measurements are relatively balanced.
     return 'Rectangle';
   }
 }

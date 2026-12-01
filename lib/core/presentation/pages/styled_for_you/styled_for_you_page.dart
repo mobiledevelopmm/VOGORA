@@ -8,19 +8,21 @@ import '../auth/widgets/fashion_background.dart';
 import '../home/widgets/outfit_detail_page.dart';
 import '../home/widgets/outfit_grid_card.dart';
 
-
 class StyledForYouPage extends StatefulWidget {
   final String gender;
+  final String? bodyShape;
   final String? initialCategory;
 
   const StyledForYouPage({
     super.key,
     required this.gender,
+    this.bodyShape,
     this.initialCategory,
   });
 
   @override
-  State<StyledForYouPage> createState() => _StyledForYouPageState();
+  State<StyledForYouPage> createState() =>
+      _StyledForYouPageState();
 }
 
 class _StyledForYouPageState extends State<StyledForYouPage> {
@@ -40,6 +42,10 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
   late String selectedCategory;
   late final OutfitService _outfitService;
   late final Stream<List<OutfitItem>> _outfitsStream;
+
+  bool get isPersonalized =>
+      widget.bodyShape != null &&
+          widget.bodyShape!.trim().isNotEmpty;
 
   @override
   void initState() {
@@ -99,10 +105,12 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
             ),
           ),
           const SizedBox(width: 13),
-          const Expanded(
+          Expanded(
             child: Text(
-              'Styled For You',
-              style: TextStyle(
+              isPersonalized
+                  ? 'Outfits For You'
+                  : 'Styled For You',
+              style: const TextStyle(
                 color: espresso,
                 fontSize: 25,
                 fontWeight: FontWeight.w800,
@@ -115,11 +123,13 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
   }
 
   Widget _buildSubtitle() {
-    return const Padding(
-      padding: EdgeInsets.symmetric(horizontal: 20),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Text(
-        'Discover outfits that match your style.',
-        style: TextStyle(
+        isPersonalized
+            ? 'Outfits selected for your ${widget.bodyShape} body shape.'
+            : 'Discover outfits that match your style.',
+        style: const TextStyle(
           color: secondaryText,
           fontSize: 13,
           fontWeight: FontWeight.w500,
@@ -198,20 +208,39 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
 
         final outfits = snapshot.data ?? [];
 
+        // Filter by user's body shape when opened
+        // from BodyShapeResultPage.
+        final bodyShapeFiltered = isPersonalized
+            ? outfits.where((outfit) {
+          return outfit.suitableBodyShapes.any(
+                (shape) =>
+            shape.trim().toLowerCase() ==
+                widget.bodyShape!.trim().toLowerCase(),
+          );
+        }).toList()
+            : outfits;
+
+        // Keep the existing category filter.
         final filteredOutfits = selectedCategory == 'All'
-            ? outfits
-            : outfits.where((outfit) {
+            ? bodyShapeFiltered
+            : bodyShapeFiltered.where((outfit) {
           return outfit.category.trim().toLowerCase() ==
               selectedCategory.trim().toLowerCase();
         }).toList();
 
         if (filteredOutfits.isEmpty) {
-          return const Center(
-            child: Text(
-              'No outfits available yet.',
-              style: TextStyle(
-                color: espresso,
-                fontWeight: FontWeight.w600,
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                isPersonalized
+                    ? 'No outfits found for your ${widget.bodyShape} body shape yet.'
+                    : 'No outfits available yet.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: espresso,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           );
