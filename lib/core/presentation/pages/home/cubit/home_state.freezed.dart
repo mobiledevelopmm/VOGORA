@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
+// ignore_for_file: type=lint
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'home_state.dart';
@@ -9,7 +9,6 @@ part of 'home_state.dart';
 // FreezedGenerator
 // **************************************************************************
 
-// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -26,21 +25,16 @@ $HomeStateCopyWith<HomeState> get copyWith => _$HomeStateCopyWithImpl<HomeState>
 
 @override
 bool operator ==(Object other) {
-  final _this = this as HomeState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeState&&(identical(other.status, _this.status) || other.status == _this.status)&&const DeepCollectionEquality().equals(other.styledOutfits, _this.styledOutfits)&&const DeepCollectionEquality().equals(other.trendingOutfits, _this.trendingOutfits)&&(identical(other.selectedCategory, _this.selectedCategory) || other.selectedCategory == _this.selectedCategory)&&(identical(other.errorMessage, _this.errorMessage) || other.errorMessage == _this.errorMessage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeState&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other.styledOutfits, styledOutfits)&&const DeepCollectionEquality().equals(other.trendingOutfits, trendingOutfits)&&(identical(other.selectedCategory, selectedCategory) || other.selectedCategory == selectedCategory)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
 }
 
 
 @override
-int get hashCode {
-  final _this = this as HomeState;
-  return Object.hash(runtimeType,_this.status,const DeepCollectionEquality().hash(_this.styledOutfits),const DeepCollectionEquality().hash(_this.trendingOutfits),_this.selectedCategory,_this.errorMessage);
-}
+int get hashCode => Object.hash(runtimeType,status,const DeepCollectionEquality().hash(styledOutfits),const DeepCollectionEquality().hash(trendingOutfits),selectedCategory,errorMessage);
 
 @override
 String toString() {
-  final _this = this as HomeState;
-  return 'HomeState(status: ${_this.status}, styledOutfits: ${_this.styledOutfits}, trendingOutfits: ${_this.trendingOutfits}, selectedCategory: ${_this.selectedCategory}, errorMessage: ${_this.errorMessage})';
+  return 'HomeState(status: $status, styledOutfits: $styledOutfits, trendingOutfits: $trendingOutfits, selectedCategory: $selectedCategory, errorMessage: $errorMessage)';
 }
 
 
@@ -69,7 +63,7 @@ class _$HomeStateCopyWithImpl<$Res>
 /// Create a copy of HomeState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? styledOutfits = null,Object? trendingOutfits = null,Object? selectedCategory = null,Object? errorMessage = freezed,}) {
-  return _then(HomeState(
+  return _then(_self.copyWith(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as HomeStatus,styledOutfits: null == styledOutfits ? _self.styledOutfits : styledOutfits // ignore: cast_nullable_to_non_nullable
 as List<OutfitItem>,trendingOutfits: null == trendingOutfits ? _self.trendingOutfits : trendingOutfits // ignore: cast_nullable_to_non_nullable
@@ -216,24 +210,12 @@ return $default(_that.status,_that.styledOutfits,_that.trendingOutfits,_that.sel
 
 
 class _HomeState implements HomeState {
-  const _HomeState({this.status = HomeStatus.initial,  List<OutfitItem> styledOutfits = const [],  List<OutfitItem> trendingOutfits = const [], this.selectedCategory = 'Casual', this.errorMessage}): _styledOutfits = styledOutfits,_trendingOutfits = trendingOutfits;
+  const _HomeState({this.status = HomeStatus.initial, this.styledOutfits = const [], this.trendingOutfits = const [], this.selectedCategory = 'Casual', this.errorMessage});
   
 
 @override@JsonKey() final  HomeStatus status;
- final  List<OutfitItem> _styledOutfits;
-@override@JsonKey() List<OutfitItem> get styledOutfits {
-  if (_styledOutfits is EqualUnmodifiableListView) return _styledOutfits;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_styledOutfits);
-}
-
- final  List<OutfitItem> _trendingOutfits;
-@override@JsonKey() List<OutfitItem> get trendingOutfits {
-  if (_trendingOutfits is EqualUnmodifiableListView) return _trendingOutfits;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_trendingOutfits);
-}
-
+@override@JsonKey() final  List<OutfitItem> styledOutfits;
+@override@JsonKey() final  List<OutfitItem> trendingOutfits;
 @override@JsonKey() final  String selectedCategory;
 @override final  String? errorMessage;
 
@@ -247,18 +229,16 @@ _$HomeStateCopyWith<_HomeState> get copyWith => __$HomeStateCopyWithImpl<_HomeSt
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeState&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other.styledOutfits, _styledOutfits)&&const DeepCollectionEquality().equals(other.trendingOutfits, _trendingOutfits)&&(identical(other.selectedCategory, selectedCategory) || other.selectedCategory == selectedCategory)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeState&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other.styledOutfits, styledOutfits)&&const DeepCollectionEquality().equals(other.trendingOutfits, trendingOutfits)&&(identical(other.selectedCategory, selectedCategory) || other.selectedCategory == selectedCategory)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
 }
 
 
 @override
-int get hashCode {
-    return Object.hash(runtimeType,status,const DeepCollectionEquality().hash(_styledOutfits),const DeepCollectionEquality().hash(_trendingOutfits),selectedCategory,errorMessage);
-}
+int get hashCode => Object.hash(runtimeType,status,const DeepCollectionEquality().hash(styledOutfits),const DeepCollectionEquality().hash(trendingOutfits),selectedCategory,errorMessage);
 
 @override
 String toString() {
-    return 'HomeState(status: $status, styledOutfits: $styledOutfits, trendingOutfits: $trendingOutfits, selectedCategory: $selectedCategory, errorMessage: $errorMessage)';
+  return 'HomeState(status: $status, styledOutfits: $styledOutfits, trendingOutfits: $trendingOutfits, selectedCategory: $selectedCategory, errorMessage: $errorMessage)';
 }
 
 
@@ -289,8 +269,8 @@ class __$HomeStateCopyWithImpl<$Res>
 @override @pragma('vm:prefer-inline') $Res call({Object? status = null,Object? styledOutfits = null,Object? trendingOutfits = null,Object? selectedCategory = null,Object? errorMessage = freezed,}) {
   return _then(_HomeState(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as HomeStatus,styledOutfits: null == styledOutfits ? _self._styledOutfits : styledOutfits // ignore: cast_nullable_to_non_nullable
-as List<OutfitItem>,trendingOutfits: null == trendingOutfits ? _self._trendingOutfits : trendingOutfits // ignore: cast_nullable_to_non_nullable
+as HomeStatus,styledOutfits: null == styledOutfits ? _self.styledOutfits : styledOutfits // ignore: cast_nullable_to_non_nullable
+as List<OutfitItem>,trendingOutfits: null == trendingOutfits ? _self.trendingOutfits : trendingOutfits // ignore: cast_nullable_to_non_nullable
 as List<OutfitItem>,selectedCategory: null == selectedCategory ? _self.selectedCategory : selectedCategory // ignore: cast_nullable_to_non_nullable
 as String,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
 as String?,

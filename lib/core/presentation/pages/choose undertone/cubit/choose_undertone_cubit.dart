@@ -1,4 +1,3 @@
-
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../data/services/style_profile_service.dart';
@@ -22,6 +21,36 @@ class ChooseUndertoneCubit extends Cubit<ChooseUndertoneState> {
         errorMessage: null,
       ),
     );
+  }
+
+  // Load the user's previously saved undertone.
+  Future<void> loadSavedUndertone() async {
+    emit(
+      state.copyWith(
+        status: ChooseUndertoneStatus.loading,
+        errorMessage: null,
+      ),
+    );
+
+    try {
+      final profile = await _styleProfileService.getStyleProfile();
+      final undertone = profile?['undertone'] as String?;
+
+      emit(
+        state.copyWith(
+          selectedUndertone: undertone,
+          status: ChooseUndertoneStatus.initial,
+          errorMessage: null,
+        ),
+      );
+    } catch (error) {
+      emit(
+        state.copyWith(
+          status: ChooseUndertoneStatus.failure,
+          errorMessage: 'Unable to load your undertone.',
+        ),
+      );
+    }
   }
 
   Future<bool> saveUndertone() async {

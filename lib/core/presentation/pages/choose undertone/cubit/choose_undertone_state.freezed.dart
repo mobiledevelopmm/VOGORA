@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
+// ignore_for_file: type=lint
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'choose_undertone_state.dart';
@@ -9,7 +9,6 @@ part of 'choose_undertone_state.dart';
 // FreezedGenerator
 // **************************************************************************
 
-// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -26,21 +25,16 @@ $ChooseUndertoneStateCopyWith<ChooseUndertoneState> get copyWith => _$ChooseUnde
 
 @override
 bool operator ==(Object other) {
-  final _this = this as ChooseUndertoneState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChooseUndertoneState&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.selectedUndertone, _this.selectedUndertone) || other.selectedUndertone == _this.selectedUndertone)&&(identical(other.errorMessage, _this.errorMessage) || other.errorMessage == _this.errorMessage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChooseUndertoneState&&(identical(other.status, status) || other.status == status)&&(identical(other.selectedUndertone, selectedUndertone) || other.selectedUndertone == selectedUndertone)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
 }
 
 
 @override
-int get hashCode {
-  final _this = this as ChooseUndertoneState;
-  return Object.hash(runtimeType,_this.status,_this.selectedUndertone,_this.errorMessage);
-}
+int get hashCode => Object.hash(runtimeType,status,selectedUndertone,errorMessage);
 
 @override
 String toString() {
-  final _this = this as ChooseUndertoneState;
-  return 'ChooseUndertoneState(status: ${_this.status}, selectedUndertone: ${_this.selectedUndertone}, errorMessage: ${_this.errorMessage})';
+  return 'ChooseUndertoneState(status: $status, selectedUndertone: $selectedUndertone, errorMessage: $errorMessage)';
 }
 
 
@@ -69,7 +63,7 @@ class _$ChooseUndertoneStateCopyWithImpl<$Res>
 /// Create a copy of ChooseUndertoneState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? selectedUndertone = freezed,Object? errorMessage = freezed,}) {
-  return _then(ChooseUndertoneState(
+  return _then(_self.copyWith(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as ChooseUndertoneStatus,selectedUndertone: freezed == selectedUndertone ? _self.selectedUndertone : selectedUndertone // ignore: cast_nullable_to_non_nullable
 as String?,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
@@ -231,18 +225,16 @@ _$ChooseUndertoneStateCopyWith<_ChooseUndertoneState> get copyWith => __$ChooseU
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ChooseUndertoneState&&(identical(other.status, status) || other.status == status)&&(identical(other.selectedUndertone, selectedUndertone) || other.selectedUndertone == selectedUndertone)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ChooseUndertoneState&&(identical(other.status, status) || other.status == status)&&(identical(other.selectedUndertone, selectedUndertone) || other.selectedUndertone == selectedUndertone)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
 }
 
 
 @override
-int get hashCode {
-    return Object.hash(runtimeType,status,selectedUndertone,errorMessage);
-}
+int get hashCode => Object.hash(runtimeType,status,selectedUndertone,errorMessage);
 
 @override
 String toString() {
-    return 'ChooseUndertoneState(status: $status, selectedUndertone: $selectedUndertone, errorMessage: $errorMessage)';
+  return 'ChooseUndertoneState(status: $status, selectedUndertone: $selectedUndertone, errorMessage: $errorMessage)';
 }
 
 

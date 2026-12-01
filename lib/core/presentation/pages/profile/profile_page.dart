@@ -416,6 +416,7 @@ class ProfilePage extends StatelessWidget {
     );
   }
 
+
   Future<void> _confirmLogout(BuildContext context) async {
     final shouldLogout = await showDialog<bool>(
       context: context,
@@ -440,30 +441,48 @@ class ProfilePage extends StatelessWidget {
             ),
           ),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(color: berry),
-              ),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: coral,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: berry,
+                      side: const BorderSide(color: dustyRose),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: () =>
+                        Navigator.pop(dialogContext, false),
+                    child: const Text('Cancel'),
+                  ),
                 ),
-              ),
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Log Out'),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: coral,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: () =>
+                        Navigator.pop(dialogContext, true),
+                    child: const Text('Log Out'),
+                  ),
+                ),
+              ],
             ),
           ],
         );
       },
     );
 
-    if (shouldLogout == true && context.mounted) {
+  if (shouldLogout == true && context.mounted) {
       await context.read<AuthCubit>().logout();
     }
   }

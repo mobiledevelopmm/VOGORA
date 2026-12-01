@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
+// ignore_for_file: type=lint
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'body_measurements_state.dart';
@@ -9,7 +9,6 @@ part of 'body_measurements_state.dart';
 // FreezedGenerator
 // **************************************************************************
 
-// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -26,21 +25,16 @@ $BodyMeasurementsStateCopyWith<BodyMeasurementsState> get copyWith => _$BodyMeas
 
 @override
 bool operator ==(Object other) {
-  final _this = this as BodyMeasurementsState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is BodyMeasurementsState&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.bodyShape, _this.bodyShape) || other.bodyShape == _this.bodyShape)&&(identical(other.errorMessage, _this.errorMessage) || other.errorMessage == _this.errorMessage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BodyMeasurementsState&&(identical(other.status, status) || other.status == status)&&(identical(other.bodyShape, bodyShape) || other.bodyShape == bodyShape)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
 }
 
 
 @override
-int get hashCode {
-  final _this = this as BodyMeasurementsState;
-  return Object.hash(runtimeType,_this.status,_this.bodyShape,_this.errorMessage);
-}
+int get hashCode => Object.hash(runtimeType,status,bodyShape,errorMessage);
 
 @override
 String toString() {
-  final _this = this as BodyMeasurementsState;
-  return 'BodyMeasurementsState(status: ${_this.status}, bodyShape: ${_this.bodyShape}, errorMessage: ${_this.errorMessage})';
+  return 'BodyMeasurementsState(status: $status, bodyShape: $bodyShape, errorMessage: $errorMessage)';
 }
 
 
@@ -69,7 +63,7 @@ class _$BodyMeasurementsStateCopyWithImpl<$Res>
 /// Create a copy of BodyMeasurementsState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? bodyShape = freezed,Object? errorMessage = freezed,}) {
-  return _then(BodyMeasurementsState(
+  return _then(_self.copyWith(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as BodyMeasurementsStatus,bodyShape: freezed == bodyShape ? _self.bodyShape : bodyShape // ignore: cast_nullable_to_non_nullable
 as String?,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
@@ -231,18 +225,16 @@ _$BodyMeasurementsStateCopyWith<_BodyMeasurementsState> get copyWith => __$BodyM
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _BodyMeasurementsState&&(identical(other.status, status) || other.status == status)&&(identical(other.bodyShape, bodyShape) || other.bodyShape == bodyShape)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _BodyMeasurementsState&&(identical(other.status, status) || other.status == status)&&(identical(other.bodyShape, bodyShape) || other.bodyShape == bodyShape)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
 }
 
 
 @override
-int get hashCode {
-    return Object.hash(runtimeType,status,bodyShape,errorMessage);
-}
+int get hashCode => Object.hash(runtimeType,status,bodyShape,errorMessage);
 
 @override
 String toString() {
-    return 'BodyMeasurementsState(status: $status, bodyShape: $bodyShape, errorMessage: $errorMessage)';
+  return 'BodyMeasurementsState(status: $status, bodyShape: $bodyShape, errorMessage: $errorMessage)';
 }
 
 
