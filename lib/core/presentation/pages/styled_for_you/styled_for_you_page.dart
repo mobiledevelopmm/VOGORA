@@ -5,9 +5,6 @@ import 'package:flutter/material.dart';
 import '../../../data/datasources/services/outfit_service.dart';
 import '../../../data/models/outfit_item_model.dart';
 import '../auth/widgets/fashion_background.dart';
-import '../home/widgets/outfit_detail_page.dart';
-import '../home/widgets/outfit_grid_card.dart';
-
 
 class StyledForYouPage extends StatefulWidget {
   final String gender;
@@ -20,13 +17,13 @@ class StyledForYouPage extends StatefulWidget {
   });
 
   @override
-  State<StyledForYouPage> createState() => _StyledForYouPageState();
+  State<StyledForYouPage> createState() =>
+      _StyledForYouPageState();
 }
 
 class _StyledForYouPageState extends State<StyledForYouPage> {
   static const Color berry = Color(0xFF91475B);
   static const Color espresso = Color(0xFF29211F);
-  static const Color secondaryText = Color(0xFF796B65);
 
   static const List<String> categories = [
     'All',
@@ -38,6 +35,7 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
   ];
 
   late String selectedCategory;
+
   late final OutfitService _outfitService;
   late final Stream<List<OutfitItem>> _outfitsStream;
 
@@ -57,82 +55,60 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
     );
   }
 
-  void _goBack() {
-    Navigator.of(context).maybePop();
-  }
-
-  void _openOutfitDetail(OutfitItem outfit) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => OutfitDetailPage(
-          outfit: outfit,
-          categoryName: outfit.category,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 15, 20, 6),
-      child: Row(
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.85),
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: const Color(0xFFE8DAD5),
+  // Show selected image in the same page using Dialog.
+  void _openImage(String imageURL) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.all(15),
+          child: Stack(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: InteractiveViewer(
+                  child: Image.network(
+                    imageURL,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) {
+                      return const SizedBox(
+                        height: 250,
+                        child: Center(
+                          child: Icon(
+                            Icons.broken_image,
+                            color: berry,
+                            size: 40,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
               ),
-            ),
-            child: IconButton(
-              onPressed: _goBack,
-              tooltip: 'Back',
-              icon: const Icon(
-                Icons.arrow_back_ios_new_rounded,
-                color: espresso,
-                size: 18,
+              Positioned(
+                right: 8,
+                top: 8,
+                child: IconButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  icon: const Icon(
+                    Icons.close,
+                    color: Colors.white,
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
-          const SizedBox(width: 13),
-          const Expanded(
-            child: Text(
-              'Styled For You',
-              style: TextStyle(
-                color: espresso,
-                fontSize: 25,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
-  Widget _buildSubtitle() {
-    return const Padding(
-      padding: EdgeInsets.symmetric(horizontal: 20),
-      child: Text(
-        'Discover outfits that match your style.',
-        style: TextStyle(
-          color: secondaryText,
-          fontSize: 13,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCategoryFilter() {
+  Widget _buildCategoryFilters() {
     return SizedBox(
-      height: 42,
+      height: 46,
       child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.symmetric(horizontal: 18),
         scrollDirection: Axis.horizontal,
         itemCount: categories.length,
         separatorBuilder: (_, _) => const SizedBox(width: 9),
@@ -140,38 +116,83 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
           final category = categories[index];
           final isSelected = selectedCategory == category;
 
-          return GestureDetector(
-            onTap: () {
+          return ChoiceChip(
+            label: Text(category),
+            selected: isSelected,
+            showCheckmark: false,
+            onSelected: (_) {
               setState(() {
                 selectedCategory = category;
               });
             },
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 17,
-                vertical: 10,
-              ),
-              decoration: BoxDecoration(
-                color: isSelected ? berry : Colors.white,
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(
-                  color: isSelected
-                      ? berry
-                      : const Color(0xFFE8DAD5),
-                ),
-              ),
-              child: Text(
-                category,
-                style: TextStyle(
-                  color: isSelected ? Colors.white : espresso,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+            backgroundColor: Colors.white,
+            selectedColor: berry,
+            side: BorderSide(
+              color: isSelected
+                  ? berry
+                  : const Color(0xFFE6D7D5),
+            ),
+            labelStyle: TextStyle(
+              color: isSelected ? Colors.white : espresso,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 7,
             ),
           );
         },
       ),
+    );
+  }
+
+  Widget _buildImageGrid(List<OutfitItem> outfits) {
+    if (outfits.isEmpty) {
+      return const Center(
+        child: Text(
+          'No outfits available yet.',
+          style: TextStyle(
+            color: espresso,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      );
+    }
+
+    return GridView.builder(
+      padding: const EdgeInsets.fromLTRB(18, 15, 18, 25),
+      itemCount: outfits.length,
+      gridDelegate:
+      const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 13,
+        mainAxisSpacing: 15,
+        childAspectRatio: 0.68,
+      ),
+      itemBuilder: (context, index) {
+        final outfit = outfits[index];
+
+        return GestureDetector(
+          onTap: () => _openImage(outfit.imageURL),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: Image.network(
+              outfit.imageURL,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) {
+                return const ColoredBox(
+                  color: Color(0xFFF1D8D8),
+                  child: Icon(
+                    Icons.broken_image,
+                    color: berry,
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -181,12 +202,16 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(
-            child: CircularProgressIndicator(color: berry),
+            child: CircularProgressIndicator(
+              color: berry,
+            ),
           );
         }
 
         if (snapshot.hasError) {
-          debugPrint('Styled For You Error: ${snapshot.error}');
+          debugPrint(
+            'Styled For You Error: ${snapshot.error}',
+          );
 
           return const Center(
             child: Text(
@@ -205,37 +230,7 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
               selectedCategory.trim().toLowerCase();
         }).toList();
 
-        if (filteredOutfits.isEmpty) {
-          return const Center(
-            child: Text(
-              'No outfits available yet.',
-              style: TextStyle(
-                color: espresso,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          );
-        }
-
-        return GridView.builder(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 25),
-          itemCount: filteredOutfits.length,
-          gridDelegate:
-          const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            crossAxisSpacing: 13,
-            mainAxisSpacing: 15,
-            childAspectRatio: 0.68,
-          ),
-          itemBuilder: (context, index) {
-            final outfit = filteredOutfits[index];
-
-            return GestureDetector(
-              onTap: () => _openOutfitDetail(outfit),
-              child: OutfitGridCard(item: outfit),
-            );
-          },
-        );
+        return _buildImageGrid(filteredOutfits);
       },
     );
   }
@@ -250,11 +245,53 @@ class _StyledForYouPageState extends State<StyledForYouPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildHeader(),
-              _buildSubtitle(),
-              const SizedBox(height: 20),
-              _buildCategoryFilter(),
-              const SizedBox(height: 18),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  12,
+                  15,
+                  20,
+                  8,
+                ),
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(
+                        Icons.arrow_back_ios_new_rounded,
+                        color: berry,
+                      ),
+                    ),
+                    const Expanded(
+                      child: Text(
+                        'Styled For You',
+                        style: TextStyle(
+                          color: espresso,
+                          fontSize: 25,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20),
+                child: Text(
+                  'Discover outfits that match your style.',
+                  style: TextStyle(
+                    color: Color(0xFF796B65),
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 17),
+
+              _buildCategoryFilters(),
+
+              const SizedBox(height: 8),
+
               Expanded(
                 child: _buildOutfitContent(),
               ),
