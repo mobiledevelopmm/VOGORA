@@ -58,6 +58,8 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  // ================= SKIN TONE =================
+
   Future<void> _openSkinTone() async {
     final currentUndertone =
     _styleProfile?['undertone'] as String?;
@@ -83,47 +85,51 @@ class _ProfilePageState extends State<ProfilePage> {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: ['Cool', 'Warm', 'Neutral'].map((tone) {
-                  final isSelected =
-                      selectedUndertone == tone;
+              content: RadioGroup<String>(
+                groupValue: selectedUndertone,
+                onChanged: (value) {
+                  if (value == null) return;
 
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 9),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? dustyRose.withValues(alpha: 0.25)
-                          : Colors.white,
-                      borderRadius: BorderRadius.circular(13),
-                      border: Border.all(
+                  setDialogState(() {
+                    selectedUndertone = value;
+                  });
+                },
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: ['Cool', 'Warm', 'Neutral'].map((tone) {
+                    final isSelected =
+                        selectedUndertone == tone;
+
+                    return Container(
+                      margin:
+                      const EdgeInsets.only(bottom: 9),
+                      decoration: BoxDecoration(
                         color: isSelected
-                            ? berry
-                            : dustyRose.withValues(alpha: 0.4),
-                      ),
-                    ),
-                    child: RadioListTile<String>(
-                      value: tone,
-                      groupValue: selectedUndertone,
-                      activeColor: berry,
-                      title: Text(
-                        tone,
-                        style: const TextStyle(
-                          color: espresso,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
+                            ? dustyRose.withValues(alpha: 0.25)
+                            : Colors.white,
+                        borderRadius:
+                        BorderRadius.circular(13),
+                        border: Border.all(
+                          color: isSelected
+                              ? berry
+                              : dustyRose.withValues(alpha: 0.4),
                         ),
                       ),
-                      onChanged: (value) {
-                        if (value == null) return;
-
-                        setDialogState(() {
-                          selectedUndertone = value;
-                        });
-                      },
-                    ),
-                  );
-                }).toList(),
+                      child: RadioListTile<String>(
+                        value: tone,
+                        activeColor: berry,
+                        title: Text(
+                          tone,
+                          style: const TextStyle(
+                            color: espresso,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
               ),
               actions: [
                 TextButton(
@@ -164,6 +170,8 @@ class _ProfilePageState extends State<ProfilePage> {
 
       await _loadStyleProfile();
 
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Skin tone updated successfully.'),
@@ -175,12 +183,16 @@ class _ProfilePageState extends State<ProfilePage> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Unable to update skin tone. Please try again.'),
+          content: Text(
+            'Unable to update skin tone. Please try again.',
+          ),
           backgroundColor: coral,
         ),
       );
     }
   }
+
+  // ================= BODY PROFILE =================
 
   Future<void> _openBodyProfile() async {
     final undertone =
@@ -210,12 +222,16 @@ class _ProfilePageState extends State<ProfilePage> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Body profile updated successfully.'),
+          content: Text(
+            'Body profile updated successfully.',
+          ),
           backgroundColor: berry,
         ),
       );
     }
   }
+
+  // ================= BUILD =================
 
   @override
   Widget build(BuildContext context) {
@@ -247,10 +263,12 @@ class _ProfilePageState extends State<ProfilePage> {
                 children: [
                   _buildHeader(),
                   const SizedBox(height: 26),
+
                   _buildProfileCard(
                     userName: state.userName ?? 'User',
                     userEmail: state.userEmail ?? '',
                   ),
+
                   const SizedBox(height: 28),
                   _buildSectionTitle('MY STYLE PROFILE'),
                   const SizedBox(height: 14),
@@ -307,7 +325,9 @@ class _ProfilePageState extends State<ProfilePage> {
                   const SizedBox(height: 28),
                   _buildSectionTitle('ACCOUNT'),
                   const SizedBox(height: 14),
+
                   _buildLogoutButton(context, state),
+
                   const SizedBox(height: 24),
 
                   Center(
@@ -329,6 +349,8 @@ class _ProfilePageState extends State<ProfilePage> {
       },
     );
   }
+
+  // ================= HEADER =================
 
   Widget _buildHeader() {
     return const Column(
@@ -355,6 +377,8 @@ class _ProfilePageState extends State<ProfilePage> {
       ],
     );
   }
+
+  // ================= PROFILE CARD =================
 
   Widget _buildProfileCard({
     required String userName,
@@ -424,7 +448,9 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                 ],
               ),
+
               const SizedBox(width: 16),
+
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -455,7 +481,9 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
             ],
           ),
+
           const SizedBox(height: 22),
+
           Container(
             padding: const EdgeInsets.symmetric(
               horizontal: 14,
@@ -490,6 +518,8 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  // ================= SECTION TITLE =================
+
   Widget _buildSectionTitle(String title) {
     return Text(
       title,
@@ -501,6 +531,8 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
     );
   }
+
+  // ================= MENU CARD =================
 
   Widget _buildMenuCard({
     required IconData icon,
@@ -546,7 +578,9 @@ class _ProfilePageState extends State<ProfilePage> {
                     size: 23,
                   ),
                 ),
+
                 const SizedBox(width: 14),
+
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -570,6 +604,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ],
                   ),
                 ),
+
                 Icon(
                   Icons.arrow_forward_ios_rounded,
                   size: 15,
@@ -583,11 +618,14 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  // ================= LOGOUT BUTTON =================
+
   Widget _buildLogoutButton(
       BuildContext context,
       AuthState state,
       ) {
-    final isLoading = state.status == AuthStatus.loading;
+    final isLoading =
+        state.status == AuthStatus.loading;
 
     return Container(
       width: double.infinity,
@@ -599,7 +637,9 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       ),
       child: InkWell(
-        onTap: isLoading ? null : () => _confirmLogout(context),
+        onTap: isLoading
+            ? null
+            : () => _confirmLogout(context),
         borderRadius: BorderRadius.circular(18),
         child: Padding(
           padding: const EdgeInsets.symmetric(
@@ -614,6 +654,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 size: 21,
               ),
               const SizedBox(width: 13),
+
               const Expanded(
                 child: Text(
                   'Log Out',
@@ -624,6 +665,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                 ),
               ),
+
               if (isLoading)
                 const SizedBox(
                   width: 18,
@@ -646,7 +688,11 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Future<void> _confirmLogout(BuildContext context) async {
+  // ================= LOGOUT CONFIRMATION =================
+
+  Future<void> _confirmLogout(
+      BuildContext context,
+      ) async {
     final shouldLogout = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
@@ -676,8 +722,12 @@ class _ProfilePageState extends State<ProfilePage> {
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(
                       foregroundColor: berry,
-                      side: const BorderSide(color: dustyRose),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      side: const BorderSide(
+                        color: dustyRose,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 12,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -687,13 +737,17 @@ class _ProfilePageState extends State<ProfilePage> {
                     child: const Text('Cancel'),
                   ),
                 ),
+
                 const SizedBox(width: 12),
+
                 Expanded(
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: coral,
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 12,
+                      ),
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
