@@ -4,6 +4,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../auth/cubit/auth_cubit.dart';
+import '../auth/widgets/fashion_background.dart';
 import 'package:untitled/core/data/datasources/services/outfit_service.dart';
 import 'package:untitled/core/data/models/outfit_item_model.dart';
 
@@ -372,6 +376,7 @@ class HomePage extends StatelessWidget {
             children: [
               // Header
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -394,6 +399,18 @@ class HomePage extends StatelessWidget {
                         ),
                       ),
                     ],
+                  ),
+                  CircleAvatar(
+                    radius: 22,
+                    backgroundColor: const Color(0xFFF1D8D8),
+                    child: IconButton(
+                      onPressed: onOpenProfile,
+                      icon: const Icon(
+                        Icons.person_outline_rounded,
+                        color: berry,
+                        size: 22,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -627,6 +644,15 @@ class HomePage extends StatelessWidget {
                       );
                     }
 
+                    if (snapshot.hasError) {
+                      return const Center(
+                        child: Text(
+                          'Unable to load trending styles',
+                          style: TextStyle(color: secondary),
+                        ),
+                      );
+                    }
+
                     final previews = snapshot.data ?? [];
 
                     if (previews.isEmpty) {
@@ -784,18 +810,23 @@ class _PreviewCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 21,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 11,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],

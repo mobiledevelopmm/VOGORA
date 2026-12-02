@@ -1,4 +1,6 @@
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -17,45 +19,52 @@ class TrendingStylesPage extends StatefulWidget {
       _TrendingStylesPageState();
 }
 
-class _TrendingStylesPageState
-    extends State<TrendingStylesPage> {
-
+class _TrendingStylesPageState extends State<TrendingStylesPage> {
+  static const Color coral = Color(0xFFFF5E62);
   static const Color berry = Color(0xFF91475B);
   static const Color espresso = Color(0xFF29211F);
 
+  final FirebaseFirestore _firestore =
+      FirebaseFirestore.instance;
+
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+
   final List<Map<String, String>> categories = [
-    {
-      'name': 'Blokecore',
-      'folder': 'blokecore',
-    },
-    {
-      'name': 'Modern Preppy',
-      'folder': 'Modern_Preppy',
-    },
-    {
-      'name': 'Romantic Chic',
-      'folder': 'Romantic_Chic',
-    },
-    {
-      'name': 'Plaid Revival',
-      'folder': 'Plaid Revival',
-    },
-    {
-      'name': 'Maximalist Chic',
-      'folder': 'Maximalist_Chic',
-    },
+    {'name': 'Blokecore', 'folder': 'blokecore'},
+    {'name': 'Modern Preppy', 'folder': 'Modern_Preppy'},
+    {'name': 'Romantic Chic', 'folder': 'Romantic_Chic'},
+    {'name': 'Plaid Revival', 'folder': 'Plaid Revival'},
+    {'name': 'Maximalist Chic', 'folder': 'Maximalist_Chic'},
   ];
 
   List<String> imagePaths = [];
-
   bool isLoading = true;
-
+  String? loadingError;
   String selectedCategory = 'All';
 
   String get selectedGender =>
       widget.gender.trim().toLowerCase() == 'male'
           ? 'male'
           : 'female';
+
+  CollectionReference<Map<String, dynamic>> get _savedCollection {
+    final uid = _auth.currentUser!.uid;
+
+    return _firestore
+        .collection('users')
+        .doc(uid)
+        .collection('saved_outfits');
+  }
+
+  String _savedDocumentId(String path) {
+    return 'trending_style_${path.replaceAll('/', '_').replaceAll('.', '_')}';
+  }
+
+  DocumentReference<Map<String, dynamic>> _savedDocument(
+      String path,
+      ) {
+    return _savedCollection.doc(_savedDocumentId(path));
+  }
 
   @override
   void initState() {
@@ -64,11 +73,18 @@ class _TrendingStylesPageState
   }
 
   Future<void> _loadTrendingImages() async {
+    debugPrint('TRENDING: Loading started');
+    debugPrint('TRENDING: Gender = $selectedGender');
+
     try {
       final manifest =
       await AssetManifest.loadFromAssetBundle(rootBundle);
 
+      debugPrint('TRENDING: Asset manifest loaded');
+
       final allAssets = manifest.listAssets();
+
+      debugPrint('TRENDING: Total assets = ${allAssets.length}');
 
       final List<String> images = [];
 
@@ -90,26 +106,41 @@ class _TrendingStylesPageState
 
         categoryImages.sort();
 
+        debugPrint(
+          'TRENDING: $folder = ${categoryImages.length} images',
+        );
+
         images.addAll(categoryImages);
+      }
+
+      if (images.isEmpty) {
+        debugPrint('TRENDING: No matching images found');
       }
 
       if (!mounted) return;
 
       setState(() {
         imagePaths = images;
-        isLoading = false;
+        loadingError = null;
       });
-
-      debugPrint('TRENDING GENDER: $selectedGender');
-      debugPrint('TRENDING TOTAL IMAGES: ${images.length}');
-    } catch (e) {
-      debugPrint('Trending image error: $e');
+    } catch (e, stackTrace) {
+      debugPrint('TRENDING LOAD ERROR: $e');
+      debugPrint('$stackTrace');
 
       if (!mounted) return;
 
       setState(() {
-        isLoading = false;
+        loadingError = e.toString();
+        imagePaths = [];
       });
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+
+        debugPrint('TRENDING: Loading finished');
+      }
     }
   }
 
@@ -127,35 +158,159 @@ class _TrendingStylesPageState
     }).toList();
   }
 
+  Future<void> _toggleSaved(String path) async {
+    if (_auth.currentUser == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please login to save styles.'),
+        ),
+      );
+      return;
+    }
+
+    try {
+      final docRef = _savedDocument(path);
+      final doc = await docRef.get();
+
+      if (doc.exists) {
+        await docRef.delete();
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Removed from Saved'),
+          ),
+        );
+      } else {
+        final category = categories.firstWhere(
+              (item) => path.contains('/${item['folder']}/'),
+          orElse: () => {'name': 'Trending Style'},
+        );
+
+        await docRef.set({
+          'id': _savedDocumentId(path),
+          'title': category['name'] ?? 'Trending Style',
+          'description': 'Trending Style',
+          'category': category['name'] ?? 'Trending Style',
+          'gender': widget.gender,
+          'type': 'trending_style',
+          'source': 'trending_style',
+          'assetPath': path,
+          'savedAt': FieldValue.serverTimestamp(),
+        });
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Added to Saved ❤️'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not save style: $e'),
+        ),
+      );
+    }
+  }
+
   void _openImage(String path) {
     showDialog(
       context: context,
-      builder: (context) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.all(15),
-        child: Stack(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: InteractiveViewer(
-                child: Image.asset(
-                  path,
-                  fit: BoxFit.contain,
+      builder: (dialogContext) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.all(15),
+          child: Stack(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: InteractiveViewer(
+                  child: Image.asset(
+                    path,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) {
+                      return const SizedBox(
+                        height: 250,
+                        child: Center(
+                          child: Icon(
+                            Icons.broken_image,
+                            color: berry,
+                            size: 40,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
-            ),
-            Positioned(
-              right: 8,
-              top: 8,
-              child: IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(
-                  Icons.close,
-                  color: Colors.white,
+              Positioned(
+                top: 12,
+                left: 12,
+                child: _buildHeartButton(path),
+              ),
+              Positioned(
+                right: 8,
+                top: 8,
+                child: IconButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  icon: const Icon(
+                    Icons.close,
+                    color: Colors.white,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildHeartButton(String path) {
+    if (_auth.currentUser == null) {
+      return _heartButton(
+        isSaved: false,
+        onPressed: () => _toggleSaved(path),
+      );
+    }
+
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: _savedDocument(path).snapshots(),
+      builder: (context, snapshot) {
+        final isSaved = snapshot.data?.exists ?? false;
+
+        return _heartButton(
+          isSaved: isSaved,
+          onPressed: () => _toggleSaved(path),
+        );
+      },
+    );
+  }
+
+  Widget _heartButton({
+    required bool isSaved,
+    required VoidCallback onPressed,
+  }) {
+    return Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.94),
+        shape: BoxShape.circle,
+      ),
+      child: IconButton(
+        padding: EdgeInsets.zero,
+        onPressed: onPressed,
+        icon: Icon(
+          isSaved ? Icons.favorite : Icons.favorite_border,
+          color: isSaved ? coral : berry,
+          size: 18,
         ),
       ),
     );
@@ -173,8 +328,7 @@ class _TrendingStylesPageState
         padding: const EdgeInsets.symmetric(horizontal: 18),
         scrollDirection: Axis.horizontal,
         itemCount: categoryNames.length,
-        separatorBuilder: (_, _) =>
-        const SizedBox(width: 9),
+        separatorBuilder: (_, _) => const SizedBox(width: 9),
         itemBuilder: (context, index) {
           final category = categoryNames[index];
           final isSelected = selectedCategory == category;
@@ -245,7 +399,7 @@ class _TrendingStylesPageState
             child: Image.asset(
               path,
               fit: BoxFit.cover,
-              errorBuilder: (context, error, stack) {
+              errorBuilder: (_, _, _) {
                 return const ColoredBox(
                   color: Color(0xFFF1D8D8),
                   child: Icon(
@@ -261,6 +415,29 @@ class _TrendingStylesPageState
     );
   }
 
+  Widget _buildContent() {
+    if (isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(color: berry),
+      );
+    }
+
+    if (loadingError != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Text(
+            'Could not load trending images.\n$loadingError',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: espresso),
+          ),
+        ),
+      );
+    }
+
+    return _buildImageGrid();
+  }
+
   @override
   Widget build(BuildContext context) {
     return FashionBackground(
@@ -272,8 +449,7 @@ class _TrendingStylesPageState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(
-                    12, 15, 20, 8),
+                padding: const EdgeInsets.fromLTRB(12, 15, 20, 8),
                 child: Row(
                   children: [
                     IconButton(
@@ -296,7 +472,6 @@ class _TrendingStylesPageState
                   ],
                 ),
               ),
-
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 20),
                 child: Text(
@@ -307,21 +482,11 @@ class _TrendingStylesPageState
                   ),
                 ),
               ),
-
               const SizedBox(height: 17),
-
               _buildCategoryFilters(),
-
               const SizedBox(height: 8),
-
               Expanded(
-                child: isLoading
-                    ? const Center(
-                  child: CircularProgressIndicator(
-                    color: berry,
-                  ),
-                )
-                    : _buildImageGrid(),
+                child: _buildContent(),
               ),
             ],
           ),
