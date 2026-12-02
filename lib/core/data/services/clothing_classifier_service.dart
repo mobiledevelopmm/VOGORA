@@ -74,11 +74,6 @@ class ClothingClassifierService {
 
       final scores = output[0];
 
-      debugPrint('========== CLOTHING MODEL ==========');
-      debugPrint('Raw Output: $scores');
-      debugPrint('Pants Score: ${scores[0]}');
-      debugPrint('Shirt Score: ${scores[1]}');
-
       final pantsScore = scores[0];
       final shirtScore = scores[1];
 
@@ -104,10 +99,6 @@ class ClothingClassifierService {
         shirtConfidence,
       );
 
-      debugPrint('Pants Confidence: $pantsConfidence');
-      debugPrint('Shirt Confidence: $shirtConfidence');
-      debugPrint('Max Confidence: $maxConfidence');
-
       // Confidence check
       if (maxConfidence < _confidenceThreshold) {
         debugPrint('Result: Cannot recognize clothing.');
@@ -116,9 +107,6 @@ class ClothingClassifierService {
 
       final predictedCategory =
       pantsConfidence > shirtConfidence ? 'Pants' : 'Shirt';
-
-      debugPrint('Predicted Category: $predictedCategory');
-      debugPrint('===================================');
 
       return predictedCategory;
     } catch (e, stackTrace) {
