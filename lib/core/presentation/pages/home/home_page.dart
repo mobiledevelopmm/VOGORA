@@ -376,7 +376,7 @@ class HomePage extends StatelessWidget {
             children: [
               // Header
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                mainAxisAlignment: MainAxisAlignment.start,
                 children: [
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -399,18 +399,6 @@ class HomePage extends StatelessWidget {
                         ),
                       ),
                     ],
-                  ),
-                  CircleAvatar(
-                    radius: 22,
-                    backgroundColor: const Color(0xFFF1D8D8),
-                    child: IconButton(
-                      onPressed: onOpenProfile,
-                      icon: const Icon(
-                        Icons.person_outline_rounded,
-                        color: berry,
-                        size: 22,
-                      ),
-                    ),
                   ),
                 ],
               ),
