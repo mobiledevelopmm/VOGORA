@@ -8,6 +8,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../data/services/wardrobe_service.dart';
+import '../../../data/services/clothing_classifier_service.dart';
 import '../auth/cubit/auth_cubit.dart';
 import '../auth/widgets/fashion_background.dart';
 
@@ -25,11 +26,12 @@ class _WardrobePageState extends State<WardrobePage> {
 
   final ImagePicker _picker = ImagePicker();
   final WardrobeService _wardrobeService = WardrobeService();
+  final ClothingClassifierService _classifier =
+  ClothingClassifierService();
 
   String selectedCategory = 'Shirt';
 
   File? selectedImage;
-
   bool isLoadingMatching = false;
 
   List<Map<String, dynamic>> matchingClothes = [];
@@ -55,7 +57,59 @@ class _WardrobePageState extends State<WardrobePage> {
     }
   }
 
+  Future<bool> _showCategorySuggestion(
+      String detectedCategory,
+      ) async {
+    final result = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text(
+            'Category Detected',
+            style: TextStyle(
+              color: darkBrown,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Text(
+            'This photo looks like $detectedCategory.\n\n'
+                'Would you like to switch to $detectedCategory?',
+            style: const TextStyle(color: darkBrown),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: darkBrown),
+              ),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: berry,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              child: Text('Switch to $detectedCategory'),
+            ),
+          ],
+        );
+      },
+    );
+
+    return result ?? false;
+  }
+
   Future<void> _loadMatchingClothes() async {
+    final image = selectedImage;
+
+    if (image == null) return;
+
     final gender = context.read<AuthCubit>().state.userGender;
     final userId = FirebaseAuth.instance.currentUser?.uid;
 
@@ -77,9 +131,71 @@ class _WardrobePageState extends State<WardrobePage> {
 
     setState(() {
       isLoadingMatching = true;
+      matchingClothes = [];
     });
 
     try {
+      // Step 1: Classify uploaded image.
+      final predictedCategory =
+      await _classifier.classifyImage(image);
+
+      if (!mounted) return;
+
+      debugPrint('Predicted Category: $predictedCategory');
+
+      // Step 2: Check prediction.
+      if (predictedCategory == null ||
+          predictedCategory.trim().isEmpty) {
+        _showMessage(
+          'Unable to recognize clothing. Please try another photo.',
+        );
+        return;
+      }
+
+      // Step 3: Normalize AI prediction.
+      final normalizedPrediction =
+      predictedCategory.trim().toLowerCase();
+
+      String? detectedCategory;
+
+      if (normalizedPrediction == 'pants') {
+        detectedCategory = 'Pants';
+      } else if (normalizedPrediction == 'shirt') {
+        detectedCategory = 'Shirt';
+      }
+
+      if (detectedCategory == null) {
+        debugPrint(
+          'Unknown category prediction: $predictedCategory',
+        );
+
+        _showMessage(
+          'Unable to recognize clothing category. Please try another photo.',
+        );
+        return;
+      }
+
+      // Step 4: Suggest switching if categories do not match.
+      if (detectedCategory != selectedCategory) {
+        final shouldSwitch =
+        await _showCategorySuggestion(detectedCategory);
+
+        if (!mounted) return;
+
+        if (!shouldSwitch) {
+          return;
+        }
+
+        setState(() {
+          selectedCategory = detectedCategory!;
+        });
+
+        debugPrint(
+          'Category switched to: $selectedCategory',
+        );
+      }
+
+      // Step 5: Load matching clothes.
       final result = await _wardrobeService.getMatchingClothes(
         gender: gender,
         uploadedCategory: selectedCategory,
@@ -97,11 +213,16 @@ class _WardrobePageState extends State<WardrobePage> {
         _showMessage('No matching clothes available.');
       }
     } catch (e, stackTrace) {
-      debugPrint('Matching clothes error: $e');
+      debugPrint('Wardrobe error: $e');
       debugPrintStack(stackTrace: stackTrace);
 
       if (!mounted) return;
-      _showMessage('Unable to load matching clothes: $e');
+
+      setState(() {
+        matchingClothes = [];
+      });
+
+      _showMessage('Unable to process image: $e');
     } finally {
       if (mounted) {
         setState(() {
@@ -313,7 +434,8 @@ class _WardrobePageState extends State<WardrobePage> {
               top: 10,
               right: 10,
               child: IconButton(
-                onPressed: isLoadingMatching ? null : _removePhoto,
+                onPressed:
+                isLoadingMatching ? null : _removePhoto,
                 style: IconButton.styleFrom(
                   backgroundColor: Colors.white,
                 ),
@@ -328,8 +450,9 @@ class _WardrobePageState extends State<WardrobePage> {
               bottom: 10,
               right: 10,
               child: TextButton.icon(
-                onPressed:
-                isLoadingMatching ? null : _showImageOptions,
+                onPressed: isLoadingMatching
+                    ? null
+                    : _showImageOptions,
                 style: TextButton.styleFrom(
                   backgroundColor: Colors.white,
                 ),
@@ -433,6 +556,12 @@ class _WardrobePageState extends State<WardrobePage> {
   }
 
   @override
+  void dispose() {
+    _classifier.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return FashionBackground(
       overlayOpacity: 0.82,
@@ -489,4 +618,3 @@ class _WardrobePageState extends State<WardrobePage> {
     );
   }
 }
-//git
