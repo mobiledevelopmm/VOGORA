@@ -170,6 +170,7 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
 
     final success = await cubit.calculateAndSave(
       gender: gender,
+      undertone: widget.undertone,
       height: double.tryParse(_heightController.text) ?? 0.0,
       weight: double.tryParse(_weightController.text) ?? 0.0,
       shoulder: double.tryParse(_shoulderController.text) ?? 0.0,
@@ -190,15 +191,7 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
 
     if (bodyShape == null) return;
 
-    // Profile edit mode: save and return to Profile Page.
-    if (widget.isEditing) {
-      Navigator.pop(context, true);
-      return;
-    }
-
-    // Original onboarding flow.
-    Navigator.push(
-      context,
+    Navigator.of(context, rootNavigator: true).pushReplacement(
       MaterialPageRoute(
         builder: (_) => BodyShapeResultPage(
           bodyShape: bodyShape,

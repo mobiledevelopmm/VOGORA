@@ -211,13 +211,22 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
     }
   }
 
-  List<OutfitItem> _filterRecommendedOutfits(List<OutfitItem> outfits) {
+  List<OutfitItem> _filterRecommendedOutfits(
+      List<OutfitItem> outfits,
+      ) {
     return outfits.where((outfit) {
-      return outfit.suitableBodyShapes.any(
+      final matchesGender =
+          outfit.gender.trim().toLowerCase() ==
+              widget.gender.trim().toLowerCase();
+
+      final matchesBodyShape =
+      outfit.suitableBodyShapes.any(
             (shape) =>
         shape.trim().toLowerCase() ==
             widget.bodyShape.trim().toLowerCase(),
       );
+
+      return matchesGender && matchesBodyShape;
     }).toList();
   }
 

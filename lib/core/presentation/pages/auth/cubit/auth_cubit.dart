@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -6,14 +5,21 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../data/services/auth_service.dart';
+import '../../../../data/services/style_profile_service.dart';
 import 'auth_state.dart';
 
 class AuthCubit extends Cubit<AuthState> {
   final AuthService _authService;
+  final StyleProfileService _styleProfileService;
 
   late final StreamSubscription<User?> _authSubscription;
 
-  AuthCubit(this._authService) : super(const AuthState()) {
+  AuthCubit(
+      this._authService, [
+        StyleProfileService? styleProfileService,
+      ])  : _styleProfileService =
+      styleProfileService ?? StyleProfileService(),
+        super(const AuthState()) {
     _authSubscription = _authService.authStateChanges.listen(
       _onAuthChanged,
       onError: (_) {
@@ -49,23 +55,29 @@ class AuthCubit extends Cubit<AuthState> {
 
       if (isClosed) return;
 
-      if (gender == null) {
+      // Gender is required before entering Home.
+      if (gender == null || gender.isEmpty) {
         emit(AuthState(
           status: AuthStatus.needsGenderSelection,
           userName: user.displayName,
           userEmail: user.email,
           userAge: age,
         ));
-      } else {
-        emit(AuthState(
-          status: AuthStatus.authenticated,
-          userName: user.displayName,
-          userEmail: user.email,
-          userGender: gender,
-          userAge: age,
-        ));
+        return;
       }
-    } catch (_) {
+
+      // Gender is saved, so allow the user to enter Home.
+      // Style profile setup will be handled by Explore My Style.
+      emit(AuthState(
+        status: AuthStatus.authenticated,
+        userName: user.displayName,
+        userEmail: user.email,
+        userGender: gender,
+        userAge: age,
+      ));
+    } catch (e) {
+      debugPrint('Check User Profile Error: $e');
+
       if (!isClosed) {
         emit(const AuthState(
           status: AuthStatus.error,
@@ -73,6 +85,40 @@ class AuthCubit extends Cubit<AuthState> {
         ));
       }
     }
+  }
+
+  // Check required style profile fields
+  bool _isStyleProfileComplete(Map<String, dynamic>? profile) {
+    if (profile == null) return false;
+
+    const allowedUndertones = ['Cool', 'Warm', 'Neutral'];
+
+    final undertone = profile['undertone'];
+    final bodyShape = profile['bodyShape'];
+    final measurements = profile['bodyMeasurements'];
+
+    if (undertone is! String ||
+        !allowedUndertones.contains(undertone)) {
+      return false;
+    }
+
+    if (bodyShape is! String || bodyShape.trim().isEmpty) {
+      return false;
+    }
+
+    if (measurements is! Map) return false;
+
+    // Bust, waist and hip are required measurements.
+    // Height, weight and shoulder are optional.
+    for (final field in ['bust', 'waist', 'hip']) {
+      final value = measurements[field];
+
+      if (value is! num || value <= 0) {
+        return false;
+      }
+    }
+
+    return true;
   }
 
   // Register
@@ -166,12 +212,8 @@ class AuthCubit extends Cubit<AuthState> {
       final user = _authService.currentUser;
 
       if (user != null && !isClosed) {
-        emit(AuthState(
-          status: AuthStatus.authenticated,
-          userName: user.displayName,
-          userEmail: user.email,
-          userGender: gender,
-        ));
+        // After saving gender, check whether style profile is completed.
+        await _checkUserGender(user);
       }
     } catch (_) {
       if (!isClosed) {
@@ -205,7 +247,6 @@ class AuthCubit extends Cubit<AuthState> {
       final user = _authService.currentUser;
 
       if (user != null && !isClosed) {
-        // Reload saved information from Firestore.
         final savedGender =
         await _authService.getUserGender(user.uid);
 

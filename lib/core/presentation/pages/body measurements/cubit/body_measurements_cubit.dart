@@ -19,11 +19,24 @@ class BodyMeasurementsCubit extends Cubit<BodyMeasurementsState> {
     return double.tryParse(value?.toString() ?? '') ?? 0.0;
   }
 
-  // Load the current user's saved body measurements from Firestore.
+
   Future<void> loadSavedMeasurements() async {
     emit(
       state.copyWith(
         status: BodyMeasurementsStatus.loading,
+        height: null,
+        weight: null,
+        shoulder: null,
+        bust: null,
+        waist: null,
+        hip: null,
+        heightUnit: null,
+        weightUnit: null,
+        shoulderUnit: null,
+        bustUnit: null,
+        waistUnit: null,
+        hipUnit: null,
+        bodyShape: null,
         errorMessage: null,
       ),
     );
@@ -35,7 +48,6 @@ class BodyMeasurementsCubit extends Cubit<BodyMeasurementsState> {
         emit(
           state.copyWith(
             status: BodyMeasurementsStatus.initial,
-            errorMessage: null,
           ),
         );
         return;
@@ -48,7 +60,6 @@ class BodyMeasurementsCubit extends Cubit<BodyMeasurementsState> {
         emit(
           state.copyWith(
             status: BodyMeasurementsStatus.initial,
-            errorMessage: null,
           ),
         );
         return;
@@ -86,6 +97,7 @@ class BodyMeasurementsCubit extends Cubit<BodyMeasurementsState> {
     }
   }
 
+
   Future<bool> calculateAndSave({
     required String gender,
     required double height,
@@ -100,6 +112,7 @@ class BodyMeasurementsCubit extends Cubit<BodyMeasurementsState> {
     required String bustUnit,
     required String waistUnit,
     required String hipUnit,
+    required String undertone,
   }) async {
     if (bust <= 0 || waist <= 0 || hip <= 0) {
       emit(
@@ -131,6 +144,7 @@ class BodyMeasurementsCubit extends Cubit<BodyMeasurementsState> {
       );
 
       await _styleProfileService.saveBodyMeasurements(
+        undertone: undertone,
         height: height,
         weight: weight,
         shoulder: shoulder,

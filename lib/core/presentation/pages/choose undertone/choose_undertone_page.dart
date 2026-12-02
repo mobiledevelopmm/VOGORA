@@ -10,19 +10,32 @@ import 'cubit/choose_undertone_cubit.dart';
 import 'cubit/choose_undertone_state.dart';
 
 class ChooseUndertonePage extends StatelessWidget {
-  const ChooseUndertonePage({super.key});
+  final bool isEditing;
+
+  const ChooseUndertonePage({
+    super.key,
+    this.isEditing = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ChooseUndertoneCubit(StyleProfileService()),
-      child: const _ChooseUndertoneView(),
+      create: (_) => ChooseUndertoneCubit(
+        StyleProfileService(),
+      )..loadSavedUndertone(),
+      child: _ChooseUndertoneView(
+        isEditing: isEditing,
+      ),
     );
   }
 }
 
 class _ChooseUndertoneView extends StatefulWidget {
-  const _ChooseUndertoneView();
+  final bool isEditing;
+
+  const _ChooseUndertoneView({
+    required this.isEditing,
+  });
 
   @override
   State<_ChooseUndertoneView> createState() =>
@@ -82,16 +95,19 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
 
   Future<void> _continue() async {
     final cubit = context.read<ChooseUndertoneCubit>();
-
-    final success = await cubit.saveUndertone();
-
-    if (!mounted || !success) return;
-
     final undertone = cubit.state.selectedUndertone;
 
-    if (undertone == null) return;
+    if (undertone == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please choose your undertone first.'),
+          backgroundColor: berry,
+        ),
+      );
+      return;
+    }
 
-    Navigator.of(context).push(
+    final result = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => BlocProvider(
           create: (_) => BodyMeasurementsCubit(
@@ -99,10 +115,17 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
           ),
           child: BodyMeasurementsPage(
             undertone: undertone,
+            isEditing: widget.isEditing,
           ),
         ),
       ),
     );
+
+    if (!mounted) return;
+
+    if (widget.isEditing && result == true) {
+      Navigator.of(context).pop(true);
+    }
   }
 
   void _showUndertoneGuide() {
@@ -138,9 +161,7 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
                       ),
                     ),
                   ),
-
                   const SizedBox(height: 19),
-
                   Row(
                     children: [
                       Container(
@@ -191,9 +212,7 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
                       ),
                     ],
                   ),
-
                   const SizedBox(height: 13),
-
                   const Text(
                     'Not sure which undertone you have? '
                         'Try these simple checks in natural daylight '
@@ -204,9 +223,7 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
                       height: 1.6,
                     ),
                   ),
-
                   const SizedBox(height: 18),
-
                   _guideCard(
                     number: '01',
                     title: 'Check Your Veins',
@@ -230,9 +247,7 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
                       ),
                     ],
                   ),
-
                   const SizedBox(height: 12),
-
                   _guideCard(
                     number: '02',
                     title: 'Try Gold and Silver',
@@ -257,9 +272,7 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
                       ),
                     ],
                   ),
-
                   const SizedBox(height: 12),
-
                   _guideCard(
                     number: '03',
                     title: 'Look in Natural Light',
@@ -284,9 +297,7 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
                       ),
                     ],
                   ),
-
                   const SizedBox(height: 16),
-
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(14),
@@ -341,9 +352,7 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
                       ],
                     ),
                   ),
-
                   const SizedBox(height: 18),
-
                   SizedBox(
                     width: double.infinity,
                     height: 49,
@@ -426,9 +435,7 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
               ),
             ],
           ),
-
           const SizedBox(height: 8),
-
           Text(
             description,
             style: const TextStyle(
@@ -437,9 +444,7 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
               height: 1.5,
             ),
           ),
-
           const SizedBox(height: 12),
-
           ...points.map(
                 (point) => Padding(
               padding: const EdgeInsets.only(bottom: 9),
@@ -533,10 +538,12 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
                           ),
                         ),
                         const SizedBox(height: 13),
-                        const Text(
-                          'Discover Your\nPerfect Color Story',
+                        Text(
+                          widget.isEditing
+                              ? 'Update Your\nColor Story'
+                              : 'Discover Your\nPerfect Color Story',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                             color: espresso,
                             fontSize: 27,
                             height: 1.2,
@@ -544,28 +551,48 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        const Text(
-                          'Choose your skin undertone to help us '
-                              'suggest colors that complement your look.',
+                        Text(
+                          widget.isEditing
+                              ? 'Update your undertone to refresh your personal style profile.'
+                              : 'Choose your skin undertone to help us suggest colors that complement your look.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                             color: secondary,
                             fontSize: 13,
                             height: 1.6,
                           ),
                         ),
                         const SizedBox(height: 25),
-                        ...undertones.map(
-                              (option) => Padding(
-                            padding: const EdgeInsets.only(bottom: 13),
-                            child: _buildUndertoneCard(option),
-                          ),
+                        BlocBuilder<ChooseUndertoneCubit, ChooseUndertoneState>(
+                          builder: (context, state) {
+                            if (state.status == ChooseUndertoneStatus.loading) {
+                              return const Padding(
+                                padding: EdgeInsets.all(35),
+                                child: Center(
+                                  child: CircularProgressIndicator(
+                                    color: berry,
+                                  ),
+                                ),
+                              );
+                            }
+
+                            return Column(
+                              children: undertones.map(
+                                    (option) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 13),
+                                  child: _buildUndertoneCard(
+                                    option,
+                                    state.selectedUndertone,
+                                  ),
+                                ),
+                              ).toList(),
+                            );
+                          },
                         ),
                         const SizedBox(height: 5),
                         const Center(
                           child: Text(
-                            'Not sure? You can explore and change '
-                                'your choice later.',
+                            'Not sure? You can explore and change your choice later.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: secondary,
@@ -611,9 +638,11 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
             ),
           ),
           const Spacer(),
-          const Text(
-            'STYLE PERSONALIZATION',
-            style: TextStyle(
+          Text(
+            widget.isEditing
+                ? 'EDIT STYLE PROFILE'
+                : 'STYLE PERSONALIZATION',
+            style: const TextStyle(
               color: secondary,
               fontSize: 10,
               fontWeight: FontWeight.w800,
@@ -659,12 +688,11 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
     );
   }
 
-  Widget _buildUndertoneCard(_UndertoneOption option) {
-    final isSelected =
-        context.select<ChooseUndertoneCubit, String?>(
-              (cubit) => cubit.state.selectedUndertone,
-        ) ==
-            option.name;
+  Widget _buildUndertoneCard(
+      _UndertoneOption option,
+      String? selectedUndertone,
+      ) {
+    final isSelected = selectedUndertone == option.name;
 
     return GestureDetector(
       onTap: () {
@@ -784,9 +812,11 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
           builder: (context, state) {
             final isSaving =
                 state.status == ChooseUndertoneStatus.saving;
+            final isLoading =
+                state.status == ChooseUndertoneStatus.loading;
 
             return ElevatedButton(
-              onPressed: isSaving ? null : _continue,
+              onPressed: isSaving || isLoading ? null : _continue,
               style: ElevatedButton.styleFrom(
                 backgroundColor: berry,
                 foregroundColor: Colors.white,
@@ -804,19 +834,21 @@ class _ChooseUndertoneViewState extends State<_ChooseUndertoneView> {
                   strokeWidth: 2,
                 ),
               )
-                  : const Row(
+                  : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    'CONTINUE',
-                    style: TextStyle(
+                    widget.isEditing
+                        ? 'SAVE & CONTINUE'
+                        : 'CONTINUE',
+                    style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 1.2,
                     ),
                   ),
-                  SizedBox(width: 9),
-                  Icon(
+                  const SizedBox(width: 9),
+                  const Icon(
                     Icons.arrow_forward_rounded,
                     size: 18,
                   ),

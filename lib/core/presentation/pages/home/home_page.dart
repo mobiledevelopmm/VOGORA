@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:untitled/core/data/services/style_profile_service.dart';
+import 'package:untitled/core/presentation/pages/my_style_profile_page/my_style_profile_page.dart';
 
 import '../auth/cubit/auth_cubit.dart';
 import '../auth/widgets/fashion_background.dart';
@@ -65,6 +67,61 @@ class HomePage extends StatelessWidget {
         },
       ),
     );
+  }
+
+  Future<void> _openMyStyle(BuildContext context) async {
+    final currentGender =
+        context.read<AuthCubit>().state.userGender;
+
+    if (currentGender != 'Male' && currentGender != 'Female') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select your gender first.'),
+        ),
+      );
+      return;
+    }
+
+    try {
+      final profile = await StyleProfileService().getStyleProfile();
+
+      if (!context.mounted) return;
+
+      final measurements = profile?['bodyMeasurements'];
+
+      final isComplete =
+          profile != null &&
+              ['Cool', 'Warm', 'Neutral'].contains(profile['undertone']) &&
+              profile['bodyShape'] is String &&
+              (profile['bodyShape'] as String).trim().isNotEmpty &&
+              measurements is Map &&
+              ['bust', 'waist', 'hip'].every((field) {
+                final value = measurements[field];
+                return value is num && value > 0;
+              });
+
+      if (isComplete) {
+        await Navigator.of(context, rootNavigator: true).push(
+          MaterialPageRoute(
+            builder: (_) => const MyStyleProfilePage(),
+          ),
+        );
+      } else {
+        _showStyleJourneyDialog(context);
+      }
+    } catch (error) {
+      debugPrint('Open My Style Error: $error');
+
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Unable to load your style profile. Please try again.',
+          ),
+        ),
+      );
+    }
   }
 
   // Show the welcome dialog before starting the style journey.
@@ -463,8 +520,7 @@ class HomePage extends StatelessWidget {
                           ),
                           const SizedBox(height: 13),
                           ElevatedButton(
-                            onPressed: () =>
-                                _showStyleJourneyDialog(context),
+                            onPressed: () => _openMyStyle(context),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: berry,
                               foregroundColor: Colors.white,

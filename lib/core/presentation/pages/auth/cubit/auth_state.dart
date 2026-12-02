@@ -1,9 +1,9 @@
-
 enum AuthStatus {
   initial,
   loading,
   authenticated,
   needsGenderSelection,
+  needsStyleProfile,
   unauthenticated,
   error,
 }
@@ -37,8 +37,7 @@ class AuthState {
   }) {
     return AuthState(
       status: status ?? this.status,
-      errorMessage:
-      clearError ? null : errorMessage ?? this.errorMessage,
+      errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
       userName: userName ?? this.userName,
       userEmail: userEmail ?? this.userEmail,
       userGender: userGender ?? this.userGender,

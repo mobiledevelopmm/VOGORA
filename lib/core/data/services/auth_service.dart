@@ -98,8 +98,7 @@ class AuthService {
     return null;
   }
 
-
-
+  // Save selected gender
   Future<void> saveGender(String gender) async {
     final user = _firebaseAuth.currentUser;
 
@@ -113,7 +112,7 @@ class AuthService {
     }, SetOptions(merge: true));
   }
 
-
+  // Get user age
   Future<int?> getUserAge(String uid) async {
     final document =
     await _firestore.collection('users').doc(uid).get();
@@ -126,6 +125,7 @@ class AuthService {
     return null;
   }
 
+  // Update Personal Information
   Future<void> updatePersonalInfo({
     required String name,
     required String gender,
@@ -151,14 +151,17 @@ class AuthService {
       throw Exception('Please enter a valid age.');
     }
 
-    await user.updateDisplayName(updatedName);
-    await user.reload();
+    final userDoc =
+    _firestore.collection('users').doc(user.uid);
 
-    final updatedUser = _firebaseAuth.currentUser;
+    final snapshot = await userDoc.get();
+    final currentData = snapshot.data() ?? {};
 
-    if (updatedUser == null) {
-      throw Exception('Unable to update user information.');
-    }
+    final oldGender = currentData['gender'];
+
+    final isGenderChanged =
+        (oldGender == 'Male' || oldGender == 'Female') &&
+            oldGender != gender;
 
     final data = <String, dynamic>{
       'name': updatedName,
@@ -172,10 +175,56 @@ class AuthService {
       data['age'] = age;
     }
 
-    await _firestore.collection('users').doc(updatedUser.uid).set(
+    if (isGenderChanged) {
+      final profiles = <String, dynamic>{};
+      final existingProfiles = currentData['styleProfiles'];
+
+      if (existingProfiles is Map) {
+        existingProfiles.forEach((key, value) {
+          if (value is Map) {
+            profiles[key.toString()] =
+            Map<String, dynamic>.from(value);
+          }
+        });
+      }
+
+      final hasLegacyProfile =
+          currentData['undertone'] != null ||
+              currentData['bodyMeasurements'] != null ||
+              currentData['bodyShape'] != null;
+
+      if (hasLegacyProfile &&
+          !profiles.containsKey(oldGender)) {
+        final oldProfile = <String, dynamic>{
+          'undertone': currentData['undertone'],
+          'bodyMeasurements': currentData['bodyMeasurements'],
+          'bodyShape': currentData['bodyShape'],
+        };
+
+        oldProfile.removeWhere(
+              (key, value) => value == null,
+        );
+
+        profiles[oldGender as String] = oldProfile;
+      }
+
+      data['styleProfiles'] = profiles;
+
+      // Remove old top-level profile fields.
+      data['undertone'] = FieldValue.delete();
+      data['bodyMeasurements'] = FieldValue.delete();
+      data['bodyShape'] = FieldValue.delete();
+      data['styleProfileUpdatedAt'] = FieldValue.delete();
+    }
+
+    await user.updateDisplayName(updatedName);
+
+    await userDoc.set(
       data,
       SetOptions(merge: true),
     );
+
+    await user.reload();
   }
 
   // Logout
