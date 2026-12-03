@@ -202,6 +202,7 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
           bodyShape: bodyShape,
           gender: gender,
           undertone: widget.undertone,
+          showHomeButton: !widget.isEditing,
         ),
       ),
     );

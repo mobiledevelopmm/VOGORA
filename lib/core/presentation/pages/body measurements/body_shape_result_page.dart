@@ -1,5 +1,6 @@
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'package:untitled/core/data/datasources/services/outfit_service.dart';
@@ -213,6 +214,7 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
         return Icons.checkroom_rounded;
     }
   }
+
 
   List<OutfitItem> _filterRecommendedOutfits(
       List<OutfitItem> outfits,
@@ -581,8 +583,70 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
       ),
     );
   }
+  Future<void> _toggleRecommendedFavourite(OutfitItem outfit) async {
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please log in to save outfits.')),
+      );
+      return;
+    }
+
+    final documentId = 'recommended_outfit_${outfit.id}';
+
+    final savedRef = FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .collection('saved_outfits')
+        .doc(documentId);
+
+    try {
+      final snapshot = await savedRef.get();
+
+      if (snapshot.exists) {
+        await savedRef.delete();
+
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Removed from Saved')),
+        );
+      } else {
+        await savedRef.set({
+          'outfitId': outfit.id,
+          'title': outfit.title,
+          'description': outfit.description,
+          'category': outfit.category,
+          'gender': outfit.gender,
+          'imageURL': outfit.imageURL,
+          'source': 'recommended_outfit',
+          'savedAt': FieldValue.serverTimestamp(),
+        });
+
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Added to Saved')),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not update favourite: $e')),
+      );
+    }
+  }
 
   Widget _outfitCard(OutfitItem outfit) {
+    final user = FirebaseAuth.instance.currentUser;
+
+    final documentId = 'recommended_outfit_${outfit.id}';
+
+    final savedRef = FirebaseFirestore.instance
+        .collection('users')
+        .doc(user?.uid ?? '')
+        .collection('saved_outfits')
+        .doc(documentId);
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.92),
@@ -600,29 +664,68 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: SizedBox(
-              width: double.infinity,
-              child: outfit.imageURL.isEmpty
-                  ? const Center(
-                child: Icon(
-                  Icons.image_not_supported_outlined,
-                  color: secondary,
-                  size: 35,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                outfit.imageURL.isEmpty
+                    ? const Center(
+                  child: Icon(
+                    Icons.image_not_supported_outlined,
+                    color: secondary,
+                    size: 35,
+                  ),
+                )
+                    : Image.network(
+                  outfit.imageURL,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) {
+                    return const Center(
+                      child: Icon(
+                        Icons.broken_image_outlined,
+                        color: secondary,
+                        size: 35,
+                      ),
+                    );
+                  },
                 ),
-              )
-                  : Image.network(
-                outfit.imageURL,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return const Center(
-                    child: Icon(
-                      Icons.broken_image_outlined,
-                      color: secondary,
-                      size: 35,
+
+                // Favourite button — shown in BOTH page modes.
+                if (user != null)
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: StreamBuilder<
+                        DocumentSnapshot<Map<String, dynamic>>>(
+                      stream: savedRef.snapshots(),
+                      builder: (context, snapshot) {
+                        final isSaved =
+                            snapshot.data?.exists ?? false;
+
+                        return Container(
+                          width: 35,
+                          height: 35,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.95),
+                            shape: BoxShape.circle,
+                          ),
+                          child: IconButton(
+                            padding: EdgeInsets.zero,
+                            onPressed: () {
+                              _toggleRecommendedFavourite(outfit);
+                            },
+                            icon: Icon(
+                              isSaved
+                                  ? Icons.favorite_rounded
+                                  : Icons.favorite_border_rounded,
+                              color: isSaved ? coral : berry,
+                              size: 20,
+                            ),
+                          ),
+                        );
+                      },
                     ),
-                  );
-                },
-              ),
+                  ),
+              ],
             ),
           ),
           Padding(

@@ -14,9 +14,18 @@ class BodyMeasurementsCubit extends Cubit<BodyMeasurementsState> {
     return unit == 'in' ? value * 2.54 : value;
   }
 
-  double _toDouble(dynamic value) {
-    if (value is num) return value.toDouble();
-    return double.tryParse(value?.toString() ?? '') ?? 0.0;
+  double? _toDouble(dynamic value) {
+    if (value == null) return null;
+
+    final number = value is num
+        ? value.toDouble()
+        : double.tryParse(value.toString());
+
+    if (number == null || number <= 0) {
+      return null;
+    }
+
+    return number;
   }
 
 
