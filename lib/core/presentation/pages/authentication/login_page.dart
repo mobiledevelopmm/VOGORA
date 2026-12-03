@@ -54,9 +54,6 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     return BlocConsumer<AuthCubit, AuthState>(
       listener: (context, state) {
-        if (state.status == AuthStatus.needsGenderSelection) {
-          context.go('/gender-selection');
-        }
 
         if (state.status == AuthStatus.authenticated) {
           context.go('/home');
