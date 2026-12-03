@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:untitled/core/data/services/style_profile_service.dart';
+import 'package:untitled/core/presentation/pages/body%20measurements/body_shape_result_page.dart';
 import 'package:untitled/core/presentation/pages/my_style_profile_page/my_style_profile_page.dart';
 
 import '../auth/cubit/auth_cubit.dart';
@@ -67,6 +68,7 @@ class HomePage extends StatelessWidget {
     );
   }
 
+
   Future<void> _openMyStyle(BuildContext context) async {
     final currentGender =
         context.read<AuthCubit>().state.userGender;
@@ -99,9 +101,13 @@ class HomePage extends StatelessWidget {
               });
 
       if (isComplete) {
-        await Navigator.of(context, rootNavigator: true).push(
+        Navigator.of(context, rootNavigator: true).push(
           MaterialPageRoute(
-            builder: (_) => const MyStyleProfilePage(),
+            builder: (_) => BodyShapeResultPage(
+              bodyShape: profile['bodyShape'] as String,
+              gender: currentGender!,
+              undertone: profile['undertone'] as String,
+            ),
           ),
         );
       } else {
@@ -121,6 +127,7 @@ class HomePage extends StatelessWidget {
       );
     }
   }
+
 
   // Show the welcome dialog before starting the style journey.
 

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:untitled/core/data/datasources/services/outfit_service.dart';
 import 'package:untitled/core/data/models/outfit_item_model.dart';
+import 'package:untitled/core/presentation/pages/my_style_profile_page/my_style_profile_page.dart';
 
 import '../auth/widgets/fashion_background.dart';
 
@@ -268,13 +269,17 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
                     ),
                     IconButton(
                       onPressed: () {
-                        Navigator.of(context).popUntil((route) => route.isFirst);
+                        Navigator.of(context, rootNavigator: true).push(
+                          MaterialPageRoute(
+                            builder: (_) => const MyStyleProfilePage(),
+                          ),
+                        );
                       },
                       icon: const Icon(
-                        Icons.home_rounded,
+                        Icons.edit_outlined,
                         color: berry,
                       ),
-                      tooltip: 'Home',
+                      tooltip: 'Edit My Style Profile',
                     ),
                   ],
                 ),
