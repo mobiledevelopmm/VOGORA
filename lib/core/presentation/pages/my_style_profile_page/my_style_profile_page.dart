@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../data/services/style_profile_service.dart';
 import '../auth/widgets/fashion_background.dart';
+import '../body measurements/body_shape_result_page.dart';
 import '../choose undertone/choose_undertone_page.dart';
 
 class MyStyleProfilePage extends StatefulWidget {
@@ -44,11 +45,33 @@ class _MyStyleProfilePageState extends State<MyStyleProfilePage> {
     if (!mounted) return;
 
     if (result == true) {
-      setState(_loadProfile);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Your style profile has been updated.'),
-          backgroundColor: berry,
+      final updatedProfile = await _service.getStyleProfile();
+
+      if (!mounted) return;
+
+      if (updatedProfile == null ||
+          updatedProfile['bodyShape'] == null ||
+          updatedProfile['undertone'] == null) {
+        setState(_loadProfile);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Your profile was saved, but the updated result could not be loaded.',
+            ),
+            backgroundColor: berry,
+          ),
+        );
+        return;
+      }
+
+      Navigator.of(context, rootNavigator: true).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => BodyShapeResultPage(
+            bodyShape: updatedProfile['bodyShape'].toString(),
+            gender: updatedProfile['gender']?.toString() ?? 'Female',
+            undertone: updatedProfile['undertone'].toString(),
+            showHomeButton: true,
+          ),
         ),
       );
     }

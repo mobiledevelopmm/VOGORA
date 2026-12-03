@@ -191,6 +191,11 @@ class _BodyMeasurementsPageState extends State<BodyMeasurementsPage> {
 
     if (bodyShape == null) return;
 
+    if (widget.isEditing) {
+      Navigator.of(context, rootNavigator: true).pop(true);
+      return;
+    }
+
     Navigator.of(context, rootNavigator: true).pushReplacement(
       MaterialPageRoute(
         builder: (_) => BodyShapeResultPage(

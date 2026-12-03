@@ -12,12 +12,14 @@ class BodyShapeResultPage extends StatefulWidget {
   final String bodyShape;
   final String gender;
   final String undertone;
+  final bool showHomeButton;
 
   const BodyShapeResultPage({
     super.key,
     required this.bodyShape,
     required this.gender,
     required this.undertone,
+    this.showHomeButton = false,
   });
 
   @override
@@ -269,17 +271,29 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
                     ),
                     IconButton(
                       onPressed: () {
+                        if (widget.showHomeButton) {
+                          Navigator.of(
+                            context,
+                            rootNavigator: true,
+                          ).popUntil((route) => route.isFirst);
+                          return;
+                        }
+
                         Navigator.of(context, rootNavigator: true).push(
                           MaterialPageRoute(
                             builder: (_) => const MyStyleProfilePage(),
                           ),
                         );
                       },
-                      icon: const Icon(
-                        Icons.edit_outlined,
+                      icon: Icon(
+                        widget.showHomeButton
+                            ? Icons.home_rounded
+                            : Icons.edit_outlined,
                         color: berry,
                       ),
-                      tooltip: 'Edit My Style Profile',
+                      tooltip: widget.showHomeButton
+                          ? 'Home'
+                          : 'Edit My Style Profile',
                     ),
                   ],
                 ),
