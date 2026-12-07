@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import 'package:untitled/core/presentation/pages/profile/pages/personal_information_page.dart';
 
@@ -61,6 +62,8 @@ class _ProfilePageState extends State<ProfilePage> {
                   _buildProfileCard(
                     userName: state.userName ?? 'User',
                     userEmail: state.userEmail ?? '',
+                    photoUrl: state.photoUrl,
+                    isUploadingPhoto: state.isUploadingPhoto,
                   ),
 
                   const SizedBox(height: 30),
@@ -166,6 +169,8 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget _buildProfileCard({
     required String userName,
     required String userEmail,
+    String? photoUrl,
+    required bool isUploadingPhoto,
   }) {
     return Container(
       width: double.infinity,
@@ -193,21 +198,89 @@ class _ProfilePageState extends State<ProfilePage> {
         children: [
           Row(
             children: [
-              Container(
-                width: 76,
-                height: 76,
-                decoration: BoxDecoration(
-                  color: ivory,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: ivory.withValues(alpha: 0.8),
-                    width: 3,
-                  ),
-                ),
-                child: const Icon(
-                  Icons.person_rounded,
-                  size: 40,
-                  color: berry,
+
+              GestureDetector(
+                onTap: isUploadingPhoto ? null : _pickProfilePhoto,
+                child: Stack(
+                  children: [
+                    Container(
+                      width: 76,
+                      height: 76,
+                      decoration: BoxDecoration(
+                        color: ivory,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: ivory.withValues(alpha: 0.8),
+                          width: 3,
+                        ),
+                      ),
+                      child: ClipOval(
+                        child: photoUrl != null && photoUrl.isNotEmpty
+                            ? Image.network(
+                          photoUrl,
+                          width: 76,
+                          height: 76,
+                          fit: BoxFit.cover,
+                          loadingBuilder: (context, child, progress) {
+                            if (progress == null) return child;
+
+                            return const Center(
+                              child: SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: berry,
+                                ),
+                              ),
+                            );
+                          },
+                          errorBuilder: (context, error, stackTrace) {
+                            return const Icon(
+                              Icons.person_rounded,
+                              size: 40,
+                              color: berry,
+                            );
+                          },
+                        )
+                            : const Icon(
+                          Icons.person_rounded,
+                          size: 40,
+                          color: berry,
+                        ),
+                      ),
+                    ),
+
+                    Positioned(
+                      bottom: 0,
+                      right: 0,
+                      child: Container(
+                        width: 25,
+                        height: 25,
+                        decoration: BoxDecoration(
+                          color: coral,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: ivory,
+                            width: 2,
+                          ),
+                        ),
+                        child: isUploadingPhoto
+                            ? const Padding(
+                          padding: EdgeInsets.all(5),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                            : const Icon(
+                          Icons.camera_alt_rounded,
+                          size: 13,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
 
@@ -418,6 +491,52 @@ class _ProfilePageState extends State<ProfilePage> {
       thickness: 1,
       color: dustyRose.withValues(alpha: 0.25),
     );
+  }
+
+  Future<void> _pickProfilePhoto() async {
+    if (context.read<AuthCubit>().state.isUploadingPhoto) {
+      return;
+    }
+
+    try {
+      final picker = ImagePicker();
+
+      final image = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 1200,
+      );
+
+      if (image == null || !mounted) return;
+
+      await context.read<AuthCubit>().uploadProfilePhoto(image);
+
+      if (!mounted) return;
+
+      final currentState = context.read<AuthCubit>().state;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            currentState.photoUrl != null &&
+                !currentState.isUploadingPhoto &&
+                currentState.errorMessage == null
+                ? 'Profile photo updated successfully!'
+                : currentState.errorMessage ??
+                'Unable to upload profile photo.',
+          ),
+          backgroundColor: berry,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to select profile photo.'),
+        ),
+      );
+    }
   }
 
   // ================= LOGOUT =================

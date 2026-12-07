@@ -1,3 +1,4 @@
+
 enum AuthStatus {
   initial,
   loading,
@@ -15,6 +16,8 @@ class AuthState {
   final String? userEmail;
   final String? userGender;
   final int? userAge;
+  final String? photoUrl;
+  final bool isUploadingPhoto;
 
   const AuthState({
     this.status = AuthStatus.initial,
@@ -23,6 +26,8 @@ class AuthState {
     this.userEmail,
     this.userGender,
     this.userAge,
+    this.photoUrl,
+    this.isUploadingPhoto = false,
   });
 
   AuthState copyWith({
@@ -32,8 +37,11 @@ class AuthState {
     String? userEmail,
     String? userGender,
     int? userAge,
+    String? photoUrl,
+    bool? isUploadingPhoto,
     bool clearError = false,
     bool clearAge = false,
+    bool clearPhotoUrl = false,
   }) {
     return AuthState(
       status: status ?? this.status,
@@ -42,6 +50,8 @@ class AuthState {
       userEmail: userEmail ?? this.userEmail,
       userGender: userGender ?? this.userGender,
       userAge: clearAge ? null : userAge ?? this.userAge,
+      photoUrl: clearPhotoUrl ? null : photoUrl ?? this.photoUrl,
+      isUploadingPhoto: isUploadingPhoto ?? this.isUploadingPhoto,
     );
   }
 }

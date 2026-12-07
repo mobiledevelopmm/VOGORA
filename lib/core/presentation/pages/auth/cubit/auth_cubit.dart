@@ -4,22 +4,27 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../../data/services/auth_service.dart';
 import '../../../../data/services/style_profile_service.dart';
+import '../../../../data/services/imagekit_service.dart';
 import 'auth_state.dart';
 
 class AuthCubit extends Cubit<AuthState> {
   final AuthService _authService;
   final StyleProfileService _styleProfileService;
+  final ImageKitService _imageKitService;
 
   late final StreamSubscription<User?> _authSubscription;
 
   AuthCubit(
       this._authService, [
         StyleProfileService? styleProfileService,
+        ImageKitService? imageKitService,
       ])  : _styleProfileService =
       styleProfileService ?? StyleProfileService(),
+        _imageKitService = imageKitService ?? ImageKitService(),
         super(const AuthState()) {
     _authSubscription = _authService.authStateChanges.listen(
       _onAuthChanged,
@@ -48,33 +53,33 @@ class AuthCubit extends Cubit<AuthState> {
     await _checkUserGender(user);
   }
 
-  // Check user profile information
+  // Load user profile information
   Future<void> _checkUserGender(User user) async {
     try {
       final gender = await _authService.getUserGender(user.uid);
       final age = await _authService.getUserAge(user.uid);
+      final photoUrl = await _authService.getProfilePhoto();
 
       if (isClosed) return;
 
-      // Gender is required before entering Home.
       if (gender == null || gender.isEmpty) {
         emit(AuthState(
           status: AuthStatus.needsGenderSelection,
           userName: user.displayName,
           userEmail: user.email,
           userAge: age,
+          photoUrl: photoUrl,
         ));
         return;
       }
 
-      // Gender is saved, so allow the user to enter Home.
-      // Style profile setup will be handled by Explore My Style.
       emit(AuthState(
         status: AuthStatus.authenticated,
         userName: user.displayName,
         userEmail: user.email,
         userGender: gender,
         userAge: age,
+        photoUrl: photoUrl,
       ));
     } catch (e) {
       debugPrint('Check User Profile Error: $e');
@@ -109,8 +114,6 @@ class AuthCubit extends Cubit<AuthState> {
 
     if (measurements is! Map) return false;
 
-    // Bust, waist and hip are required measurements.
-    // Height, weight and shoulder are optional.
     for (final field in ['bust', 'waist', 'hip']) {
       final value = measurements[field];
 
@@ -241,7 +244,6 @@ class AuthCubit extends Cubit<AuthState> {
     ));
 
     try {
-      // Update information in Firebase.
       await _authService.updatePersonalInfo(
         name: name,
         gender: gender,
@@ -256,7 +258,6 @@ class AuthCubit extends Cubit<AuthState> {
         throw Exception('User not found.');
       }
 
-      // Reload Firebase user information.
       await user.reload();
 
       if (isClosed) return;
@@ -267,22 +268,23 @@ class AuthCubit extends Cubit<AuthState> {
         throw Exception('Unable to reload user information.');
       }
 
-      // Read updated information from Firestore.
       final savedGender =
       await _authService.getUserGender(updatedUser.uid);
 
       final savedAge =
       await _authService.getUserAge(updatedUser.uid);
 
+      final photoUrl = await _authService.getProfilePhoto();
+
       if (isClosed) return;
 
-      // Update AuthState with the latest user information.
       emit(AuthState(
         status: AuthStatus.authenticated,
         userName: updatedUser.displayName ?? name,
         userEmail: updatedUser.email,
         userGender: savedGender ?? gender,
         userAge: savedAge,
+        photoUrl: photoUrl,
       ));
     } catch (e) {
       debugPrint('Update Personal Info Error: $e');
@@ -292,6 +294,42 @@ class AuthCubit extends Cubit<AuthState> {
           status: AuthStatus.error,
           errorMessage:
           'Unable to update your information. Please try again.',
+        ));
+      }
+    }
+  }
+
+  // Upload profile photo to ImageKit and save URL to Firestore
+  Future<void> uploadProfilePhoto(XFile image) async {
+    if (state.isUploadingPhoto) return;
+
+    emit(state.copyWith(
+      isUploadingPhoto: true,
+      clearError: true,
+    ));
+
+    try {
+      final photoUrl =
+      await _imageKitService.uploadProfilePhoto(image);
+
+      if (isClosed) return;
+
+      await _authService.saveProfilePhoto(photoUrl);
+
+      if (isClosed) return;
+
+      emit(state.copyWith(
+        photoUrl: photoUrl,
+        isUploadingPhoto: false,
+        clearError: true,
+      ));
+    } catch (e) {
+      debugPrint('Upload Profile Photo Error: $e');
+
+      if (!isClosed) {
+        emit(state.copyWith(
+          isUploadingPhoto: false,
+          errorMessage: 'Unable to upload profile photo. Please try again.',
         ));
       }
     }
