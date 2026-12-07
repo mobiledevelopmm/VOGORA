@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -47,7 +48,7 @@ class AuthCubit extends Cubit<AuthState> {
     await _checkUserGender(user);
   }
 
-
+  // Check user profile information
   Future<void> _checkUserGender(User user) async {
     try {
       final gender = await _authService.getUserGender(user.uid);
@@ -212,10 +213,11 @@ class AuthCubit extends Cubit<AuthState> {
       final user = _authService.currentUser;
 
       if (user != null && !isClosed) {
-        // After saving gender, check whether style profile is completed.
         await _checkUserGender(user);
       }
-    } catch (_) {
+    } catch (e) {
+      debugPrint('Save Gender Error: $e');
+
       if (!isClosed) {
         emit(const AuthState(
           status: AuthStatus.error,
@@ -225,6 +227,7 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
+  // Update personal information
   Future<void> updatePersonalInfo({
     required String name,
     required String gender,
@@ -238,41 +241,55 @@ class AuthCubit extends Cubit<AuthState> {
     ));
 
     try {
+      // Update information in Firebase.
       await _authService.updatePersonalInfo(
         name: name,
         gender: gender,
         age: age,
       );
 
+      if (isClosed) return;
+
       final user = _authService.currentUser;
 
-      if (user != null && !isClosed) {
-        final savedGender =
-        await _authService.getUserGender(user.uid);
-
-        final savedAge =
-        await _authService.getUserAge(user.uid);
-
-        await user.reload();
-
-        final updatedUser = _authService.currentUser;
-
-        if (!isClosed) {
-          emit(AuthState(
-            status: AuthStatus.authenticated,
-            userName: updatedUser?.displayName ?? name,
-            userEmail: updatedUser?.email,
-            userGender: savedGender ?? gender,
-            userAge: savedAge,
-          ));
-        }
+      if (user == null) {
+        throw Exception('User not found.');
       }
+
+      // Reload Firebase user information.
+      await user.reload();
+
+      if (isClosed) return;
+
+      final updatedUser = _authService.currentUser;
+
+      if (updatedUser == null) {
+        throw Exception('Unable to reload user information.');
+      }
+
+      // Read updated information from Firestore.
+      final savedGender =
+      await _authService.getUserGender(updatedUser.uid);
+
+      final savedAge =
+      await _authService.getUserAge(updatedUser.uid);
+
+      if (isClosed) return;
+
+      // Update AuthState with the latest user information.
+      emit(AuthState(
+        status: AuthStatus.authenticated,
+        userName: updatedUser.displayName ?? name,
+        userEmail: updatedUser.email,
+        userGender: savedGender ?? gender,
+        userAge: savedAge,
+      ));
     } catch (e) {
       debugPrint('Update Personal Info Error: $e');
 
       if (!isClosed) {
         emit(previousState.copyWith(
-          status: AuthStatus.authenticated,
+          status: AuthStatus.error,
           errorMessage:
           'Unable to update your information. Please try again.',
         ));
@@ -310,20 +327,27 @@ class AuthCubit extends Cubit<AuthState> {
     switch (code) {
       case 'email-already-in-use':
         return 'This email is already registered.';
+
       case 'invalid-email':
         return 'Please enter a valid email address.';
+
       case 'weak-password':
         return 'Password is too weak. Use at least 6 characters.';
+
       case 'user-not-found':
       case 'wrong-password':
       case 'invalid-credential':
         return 'Incorrect email or password.';
+
       case 'user-disabled':
         return 'This account has been disabled.';
+
       case 'too-many-requests':
         return 'Too many attempts. Please try again later.';
+
       case 'network-request-failed':
         return 'Please check your internet connection.';
+
       default:
         return 'Authentication failed. Please try again.';
     }

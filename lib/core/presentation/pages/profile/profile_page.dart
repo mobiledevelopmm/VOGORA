@@ -2,14 +2,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+
 import 'package:untitled/core/presentation/pages/profile/pages/personal_information_page.dart';
 
-import '../../../data/services/style_profile_service.dart';
 import '../auth/cubit/auth_cubit.dart';
 import '../auth/cubit/auth_state.dart';
 import '../auth/widgets/fashion_background.dart';
-import '../body measurements/body_measurements_page.dart';
-import '../body measurements/cubit/body_measurements_cubit.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -25,40 +23,19 @@ class _ProfilePageState extends State<ProfilePage> {
   static const Color berry = Color(0xFF91475B);
   static const Color dustyRose = Color(0xFFD7AAA5);
   static const Color ivory = Color(0xFFFFFAF5);
+  static const Color softRose = Color(0xFFF7E9E7);
 
-  final StyleProfileService _styleProfileService =
-  StyleProfileService();
+  Future<void> _openEditInformation() async {
+    await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const PersonalInformationPage(),
+      ),
+    );
 
-  Map<String, dynamic>? _styleProfile;
-  bool _isLoadingProfile = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadStyleProfile();
+    // AuthCubit emits updated data after a successful save.
+    // BlocConsumer rebuilds this page automatically.
   }
-
-  Future<void> _loadStyleProfile() async {
-    try {
-      final profile =
-      await _styleProfileService.getStyleProfile();
-
-      if (!mounted) return;
-
-      setState(() {
-        _styleProfile = profile;
-        _isLoadingProfile = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        _isLoadingProfile = false;
-      });
-    }
-  }
-
-  // ================= BUILD =================
 
   @override
   Widget build(BuildContext context) {
@@ -69,70 +46,52 @@ class _ProfilePageState extends State<ProfilePage> {
         }
       },
       builder: (context, state) {
-        final bodyShape =
-        _styleProfile?['bodyShape'] as String?;
-
-        final undertone =
-        _styleProfile?['undertone'] as String?;
-
         return FashionBackground(
           overlayOpacity: 0.88,
           child: SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                20,
-                20,
-                20,
-                110,
-              ),
+              padding: const EdgeInsets.fromLTRB(22, 22, 22, 110),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildHeader(),
-                  const SizedBox(height: 26),
+
+                  const SizedBox(height: 25),
 
                   _buildProfileCard(
                     userName: state.userName ?? 'User',
                     userEmail: state.userEmail ?? '',
                   ),
 
-                  const SizedBox(height: 28),
-                  _buildSectionTitle('MY STYLE PROFILE'),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 30),
 
-                  _buildMenuCard(
-                    icon: Icons.person_outline_rounded,
-                    title: 'Personal Information',
-                    subtitle:
-                    'Your personal details and account information',
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                          const PersonalInformationPage(),
-                        ),
-                      );
-                    },
-                  ),
+                  _buildInformationSection(state),
 
-                  const SizedBox(height: 28),
-                  _buildSectionTitle('ACCOUNT'),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 32),
 
-                  _buildLogoutButton(context, state),
+                  _buildLogoutSection(context, state),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 30),
 
                   Center(
-                    child: Text(
-                      'VOGORA  •  YOUR PERSONAL STYLE',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 2,
-                        color: espresso.withValues(alpha: 0.45),
-                      ),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 35,
+                          height: 1,
+                          color: dustyRose.withValues(alpha: 0.7),
+                        ),
+                        const SizedBox(height: 13),
+                        Text(
+                          'VOGORA  •  YOUR PERSONAL STYLE',
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 2,
+                            color: espresso.withValues(alpha: 0.45),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -147,25 +106,55 @@ class _ProfilePageState extends State<ProfilePage> {
   // ================= HEADER =================
 
   Widget _buildHeader() {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Text(
-          'MY ACCOUNT',
-          style: TextStyle(
-            fontSize: 10,
-            letterSpacing: 2.5,
-            fontWeight: FontWeight.w800,
-            color: berry,
+        const Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'MY ACCOUNT',
+                style: TextStyle(
+                  fontSize: 10,
+                  letterSpacing: 2.5,
+                  fontWeight: FontWeight.w800,
+                  color: berry,
+                ),
+              ),
+              SizedBox(height: 5),
+              Text(
+                'My Profile',
+                style: TextStyle(
+                  fontSize: 29,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.8,
+                  color: espresso,
+                ),
+              ),
+            ],
           ),
         ),
-        SizedBox(height: 5),
-        Text(
-          'My Profile',
-          style: TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.w800,
-            color: espresso,
+
+        const SizedBox(width: 8),
+
+        TextButton.icon(
+          onPressed: _openEditInformation,
+          style: TextButton.styleFrom(
+            foregroundColor: berry,
+            padding: const EdgeInsets.symmetric(
+              horizontal: 8,
+              vertical: 9,
+            ),
+            minimumSize: Size.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          icon: const Icon(
+            Icons.edit_outlined,
+            size: 25,
+          ),
+          label: const Text(
+            '',
           ),
         ),
       ],
@@ -185,7 +174,7 @@ class _ProfilePageState extends State<ProfilePage> {
         gradient: const LinearGradient(
           colors: [
             berry,
-            Color(0xFFB86A70),
+            Color(0xFFAD6570),
             dustyRose,
           ],
           begin: Alignment.topLeft,
@@ -194,8 +183,8 @@ class _ProfilePageState extends State<ProfilePage> {
         borderRadius: BorderRadius.circular(26),
         boxShadow: [
           BoxShadow(
-            color: berry.withValues(alpha: 0.2),
-            blurRadius: 20,
+            color: berry.withValues(alpha: 0.18),
+            blurRadius: 22,
             offset: const Offset(0, 10),
           ),
         ],
@@ -204,46 +193,25 @@ class _ProfilePageState extends State<ProfilePage> {
         children: [
           Row(
             children: [
-              Stack(
-                children: [
-                  Container(
-                    width: 82,
-                    height: 82,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: ivory,
-                      border: Border.all(
-                        color: ivory.withValues(alpha: 0.9),
-                        width: 3,
-                      ),
-                    ),
-                    child: const Icon(
-                      Icons.person_rounded,
-                      size: 43,
-                      color: berry,
-                    ),
+              Container(
+                width: 76,
+                height: 76,
+                decoration: BoxDecoration(
+                  color: ivory,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: ivory.withValues(alpha: 0.8),
+                    width: 3,
                   ),
-                  Positioned(
-                    bottom: 0,
-                    right: 0,
-                    child: Container(
-                      width: 27,
-                      height: 27,
-                      decoration: const BoxDecoration(
-                        color: peach,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.camera_alt_rounded,
-                        size: 14,
-                        color: espresso,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
+                child: const Icon(
+                  Icons.person_rounded,
+                  size: 40,
+                  color: berry,
+                ),
               ),
 
-              const SizedBox(width: 16),
+              const SizedBox(width: 17),
 
               Expanded(
                 child: Column(
@@ -255,19 +223,20 @@ class _ProfilePageState extends State<ProfilePage> {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: ivory,
-                        fontSize: 20,
+                        fontSize: 21,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 7),
                     if (userEmail.isNotEmpty)
                       Text(
                         userEmail,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: ivory,
+                        style: TextStyle(
+                          color: ivory.withValues(alpha: 0.85),
                           fontSize: 11,
+                          height: 1.4,
                         ),
                       ),
                   ],
@@ -276,217 +245,271 @@ class _ProfilePageState extends State<ProfilePage> {
             ],
           ),
 
-          const SizedBox(height: 22),
+          const SizedBox(height: 23),
 
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 12,
-            ),
-            decoration: BoxDecoration(
-              color: ivory.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(15),
-            ),
-            child: const Row(
-              children: [
-                Icon(
-                  Icons.auto_awesome_rounded,
-                  color: ivory,
-                  size: 19,
-                ),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Your personal style journey starts here.',
-                    style: TextStyle(
-                      color: ivory,
-                      fontSize: 11,
-                    ),
+            height: 1,
+            color: ivory.withValues(alpha: 0.22),
+          ),
+
+          const SizedBox(height: 17),
+
+          const Row(
+            children: [
+              Icon(
+                Icons.auto_awesome_rounded,
+                color: peach,
+                size: 19,
+              ),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Your personal style journey starts here.',
+                  style: TextStyle(
+                    color: ivory,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0.2,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  // ================= SECTION TITLE =================
+  // ================= INFORMATION =================
 
-  Widget _buildSectionTitle(String title) {
-    return Text(
-      title,
-      style: const TextStyle(
-        color: berry,
-        fontSize: 11,
-        fontWeight: FontWeight.w800,
-        letterSpacing: 2,
-      ),
-    );
-  }
+  Widget _buildInformationSection(AuthState state) {
+    final name = state.userName?.trim();
+    final email = state.userEmail?.trim();
+    final gender = state.userGender?.trim();
 
-  // ================= MENU CARD =================
-
-  Widget _buildMenuCard({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 11),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 18),
       decoration: BoxDecoration(
-        color: ivory.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(19),
+        color: ivory.withValues(alpha: 0.94),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: dustyRose.withValues(alpha: 0.3),
+          color: dustyRose.withValues(alpha: 0.35),
         ),
         boxShadow: [
           BoxShadow(
             color: espresso.withValues(alpha: 0.035),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            blurRadius: 16,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(19),
-          child: Padding(
-            padding: const EdgeInsets.all(15),
-            child: Row(
-              children: [
-                Container(
-                  width: 47,
-                  height: 47,
-                  decoration: BoxDecoration(
-                    color: dustyRose.withValues(alpha: 0.25),
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  child: Icon(
-                    icon,
-                    color: berry,
-                    size: 23,
-                  ),
-                ),
-
-                const SizedBox(width: 14),
-
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          color: espresso,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        subtitle,
-                        style: TextStyle(
-                          color: espresso.withValues(alpha: 0.55),
-                          fontSize: 10,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 15,
-                  color: espresso.withValues(alpha: 0.4),
-                ),
-              ],
-            ),
+      child: Column(
+        children: [
+          _buildInformationRow(
+            label: 'Full Name',
+            value: name == null || name.isEmpty
+                ? 'Not added'
+                : name,
+            icon: Icons.person_outline_rounded,
           ),
-        ),
+
+          _buildInformationDivider(),
+
+          _buildInformationRow(
+            label: 'Email Address',
+            value: email == null || email.isEmpty
+                ? 'Not available'
+                : email,
+            icon: Icons.mail_outline_rounded,
+            locked: true,
+          ),
+
+          _buildInformationDivider(),
+
+          _buildInformationRow(
+            label: 'Gender',
+            value: gender == null || gender.isEmpty
+                ? 'Not selected'
+                : gender,
+            icon: Icons.wc_rounded,
+          ),
+
+          _buildInformationDivider(),
+
+          _buildInformationRow(
+            label: 'Age',
+            value: state.userAge?.toString() ?? 'Not added',
+            icon: Icons.cake_outlined,
+          ),
+        ],
       ),
     );
   }
 
-  // ================= LOGOUT BUTTON =================
+  Widget _buildInformationRow({
+    required String label,
+    required String value,
+    required IconData icon,
+    bool locked = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 17),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: softRose,
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Icon(
+              icon,
+              color: berry,
+              size: 20,
+            ),
+          ),
 
-  Widget _buildLogoutButton(
+          const SizedBox(width: 14),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: berry.withValues(alpha: 0.8),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  value,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: espresso,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          if (locked)
+            Icon(
+              Icons.lock_outline_rounded,
+              size: 16,
+              color: dustyRose.withValues(alpha: 0.9),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInformationDivider() {
+    return Divider(
+      height: 1,
+      thickness: 1,
+      color: dustyRose.withValues(alpha: 0.25),
+    );
+  }
+
+  // ================= LOGOUT =================
+
+  Widget _buildLogoutSection(
       BuildContext context,
       AuthState state,
       ) {
-    final isLoading =
-        state.status == AuthStatus.loading;
+    final isLoading = state.status == AuthStatus.loading;
 
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: ivory.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: coral.withValues(alpha: 0.25),
-        ),
-      ),
-      child: InkWell(
-        onTap: isLoading
-            ? null
-            : () => _confirmLogout(context),
-        borderRadius: BorderRadius.circular(18),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 17,
-            vertical: 17,
-          ),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.logout_rounded,
-                color: coral,
-                size: 21,
-              ),
-              const SizedBox(width: 13),
-
-              const Expanded(
-                child: Text(
-                  'Log Out',
-                  style: TextStyle(
-                    color: coral,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-
-              if (isLoading)
-                const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: coral,
-                  ),
-                )
-              else
-                const Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  color: coral,
-                  size: 14,
-                ),
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'ACCOUNT',
+          style: TextStyle(
+            color: berry,
+            fontSize: 10,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 2.5,
           ),
         ),
-      ),
+
+        const SizedBox(height: 15),
+
+        Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: ivory.withValues(alpha: 0.93),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: coral.withValues(alpha: 0.25),
+            ),
+          ),
+          child: InkWell(
+            onTap: isLoading
+                ? null
+                : () => _confirmLogout(context),
+            borderRadius: BorderRadius.circular(18),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 18,
+                vertical: 18,
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.logout_rounded,
+                    color: coral,
+                    size: 21,
+                  ),
+
+                  const SizedBox(width: 14),
+
+                  const Expanded(
+                    child: Text(
+                      'Log Out',
+                      style: TextStyle(
+                        color: coral,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+
+                  if (isLoading)
+                    const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: coral,
+                      ),
+                    )
+                  else
+                    const Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      color: coral,
+                      size: 14,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
   // ================= LOGOUT CONFIRMATION =================
 
-  Future<void> _confirmLogout(
-      BuildContext context,
-      ) async {
+  Future<void> _confirmLogout(BuildContext context) async {
     final shouldLogout = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
@@ -526,8 +549,9 @@ class _ProfilePageState extends State<ProfilePage> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    onPressed: () =>
-                        Navigator.pop(dialogContext, false),
+                    onPressed: () {
+                      Navigator.pop(dialogContext, false);
+                    },
                     child: const Text('Cancel'),
                   ),
                 ),
@@ -547,8 +571,9 @@ class _ProfilePageState extends State<ProfilePage> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    onPressed: () =>
-                        Navigator.pop(dialogContext, true),
+                    onPressed: () {
+                      Navigator.pop(dialogContext, true);
+                    },
                     child: const Text('Log Out'),
                   ),
                 ),
