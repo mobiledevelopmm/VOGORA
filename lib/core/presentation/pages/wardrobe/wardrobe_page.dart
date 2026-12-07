@@ -66,7 +66,7 @@ class _WardrobePageState extends State<WardrobePage> {
       builder: (dialogContext) {
         return AlertDialog(
           title: const Text(
-            'Category Detected',
+            'Check Your Selection',
             style: TextStyle(
               color: darkBrown,
               fontWeight: FontWeight.bold,
@@ -78,24 +78,33 @@ class _WardrobePageState extends State<WardrobePage> {
             style: const TextStyle(color: darkBrown),
           ),
           actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, false);
-              },
-              child: const Text(
-                'Cancel',
-                style: TextStyle(color: darkBrown),
-              ),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: berry,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () {
-                Navigator.pop(dialogContext, true);
-              },
-              child: Text('Switch to $detectedCategory'),
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    onPressed: () {
+                      Navigator.pop(dialogContext, false);
+                    },
+                    child: const Text(
+                      'Cancel',
+                      style: TextStyle(color: darkBrown),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: berry,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: () {
+                      Navigator.pop(dialogContext, true);
+                    },
+                    child: Text('Switch to $detectedCategory'),
+                  ),
+                ),
+              ],
             ),
           ],
         );
