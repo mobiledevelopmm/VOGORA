@@ -212,6 +212,13 @@ class StyledForYouPage extends StatelessWidget {
           _openImage(context, outfit);
         },
         child: Image.network(
+          loadingBuilder: (context, child, loadingProgress) {
+            if (loadingProgress == null) {
+              return child;
+            }
+
+            return _buildImagePlaceholder();
+          },
           outfit.imageURL,
           fit: BoxFit.cover,
           errorBuilder: (_, _, _) {
@@ -391,6 +398,31 @@ class StyledForYouPage extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildImagePlaceholder() {
+    return Container(
+      color: const Color(0xFFF7E9E7),
+      alignment: Alignment.center,
+      child: const Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircularProgressIndicator(
+            color: Color(0xFF91475B),
+            strokeWidth: 2.5,
+          ),
+          SizedBox(height: 10),
+          Text(
+            'Loading...',
+            style: TextStyle(
+              color: Color(0xFF91475B),
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
       ),
     );
   }

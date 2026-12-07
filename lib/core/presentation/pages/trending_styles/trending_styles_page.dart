@@ -72,6 +72,31 @@ class _TrendingStylesPageState extends State<TrendingStylesPage> {
     _loadTrendingImages();
   }
 
+  Widget _buildImagePlaceholder() {
+    return Container(
+      color: const Color(0xFFF7E9E7),
+      alignment: Alignment.center,
+      child: const Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircularProgressIndicator(
+            color: Color(0xFF91475B),
+            strokeWidth: 2.5,
+          ),
+          SizedBox(height: 10),
+          Text(
+            'Loading...',
+            style: TextStyle(
+              color: Color(0xFF91475B),
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _loadTrendingImages() async {
     debugPrint('TRENDING: Loading started');
     debugPrint('TRENDING: Gender = $selectedGender');
@@ -234,6 +259,12 @@ class _TrendingStylesPageState extends State<TrendingStylesPage> {
                   child: Image.asset(
                     path,
                     fit: BoxFit.contain,
+                    frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                      if (wasSynchronouslyLoaded || frame != null) {
+                        return child;
+                      }
+                      return _buildImagePlaceholder();
+                    },
                     errorBuilder: (_, _, _) {
                       return const SizedBox(
                         height: 250,
@@ -399,6 +430,12 @@ class _TrendingStylesPageState extends State<TrendingStylesPage> {
             child: Image.asset(
               path,
               fit: BoxFit.cover,
+              frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                if (wasSynchronouslyLoaded || frame != null) {
+                  return child;
+                }
+                return _buildImagePlaceholder();
+              },
               errorBuilder: (_, _, _) {
                 return const ColoredBox(
                   color: Color(0xFFF1D8D8),

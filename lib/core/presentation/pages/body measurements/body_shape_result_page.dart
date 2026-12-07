@@ -715,6 +715,13 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
               : Image.network(
             outfit.imageURL,
             fit: BoxFit.cover,
+            loadingBuilder: (context, child, loadingProgress) {
+              if (loadingProgress == null) {
+                return child;
+              }
+
+              return _buildImagePlaceholder();
+            },
             errorBuilder: (context, error, stackTrace) {
               return const Center(
                 child: Icon(
@@ -762,6 +769,31 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
                 },
               ),
             ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildImagePlaceholder() {
+    return Container(
+      color: const Color(0xFFF7E9E7),
+      alignment: Alignment.center,
+      child: const Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircularProgressIndicator(
+            color: Color(0xFF91475B),
+            strokeWidth: 2.5,
+          ),
+          SizedBox(height: 10),
+          Text(
+            'Loading...',
+            style: TextStyle(
+              color: Color(0xFF91475B),
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
         ],
       ),
     );
