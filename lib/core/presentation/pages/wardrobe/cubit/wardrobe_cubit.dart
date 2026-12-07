@@ -2,19 +2,21 @@
 import 'dart:io';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../data/services/wardrobe_service.dart';
 import '../../../../data/services/clothing_classifier_service.dart';
-import 'wardrobe_state.dart';
+
+part 'wardrobe_state.dart';
+part 'wardrobe_cubit.freezed.dart';
 
 class WardrobeCubit extends Cubit<WardrobeState> {
   final WardrobeService _wardrobeService;
   final ClothingClassifierService _classifier;
   final ImagePicker _picker;
 
-  String? _currentGender;
-
+  String? _pendingGender;
 
   WardrobeCubit({
     WardrobeService? wardrobeService,
@@ -23,23 +25,17 @@ class WardrobeCubit extends Cubit<WardrobeState> {
   })  : _wardrobeService = wardrobeService ?? WardrobeService(),
         _classifier = classifier ?? ClothingClassifierService(),
         _picker = picker ?? ImagePicker(),
-        super(const WardrobeState());
+        super(const WardrobeState.initial());
 
-  // Change selected category.
+  // Select Shirt or Pants.
   void selectCategory(String category) {
-    if (state.isLoadingMatching) return;
-
     if (category != 'Shirt' && category != 'Pants') return;
 
-    emit(state.copyWith(
-      selectedCategory: category,
-      clearSelectedImage: true,
-      matchingClothes: [],
-      clearDetectedCategory: true,
-      awaitingCategoryConfirmation: false,
-      clearErrorMessage: true,
-      clearSuccessMessage: true,
-    ));
+    emit(
+      WardrobeState.initial().copyWith(
+        selectedCategory: category,
+      ),
+    );
   }
 
   // Pick image from camera or gallery.
@@ -50,98 +46,58 @@ class WardrobeCubit extends Cubit<WardrobeState> {
     if (state.isLoadingMatching) return;
 
     try {
-      final XFile? image = await _picker.pickImage(
+      final XFile? pickedFile = await _picker.pickImage(
         source: source,
         imageQuality: 85,
       );
 
-      if (image == null || isClosed) return;
+      if (pickedFile == null || isClosed) return;
 
-      _currentGender = gender;
+      final imageFile = File(pickedFile.path);
 
-      emit(state.copyWith(
-        selectedImage: File(image.path),
-        matchingClothes: [],
-        clearDetectedCategory: true,
-        awaitingCategoryConfirmation: false,
-        clearErrorMessage: true,
-        clearSuccessMessage: true,
-      ));
+      emit(
+        state.copyWith(
+          selectedImage: imageFile,
+          isLoadingMatching: true,
+          matchingClothes: [],
+          errorMessage: null,
+          successMessage: null,
+          detectedCategory: null,
+          awaitingCategoryConfirmation: false,
+        ),
+      );
 
-      await loadMatchingClothes();
-    } catch (e) {
-      if (isClosed) return;
+      _pendingGender = gender;
 
-      emit(state.copyWith(
-        isLoadingMatching: false,
-        errorMessage: 'Unable to select image: $e',
-      ));
-    }
-  }
-
-  // Classify image and load matching clothes.
-  Future<void> loadMatchingClothes() async {
-    final image = state.selectedImage;
-    final gender = _currentGender;
-
-    if (image == null) return;
-
-    if (gender == null || gender.isEmpty) {
-      emit(state.copyWith(
-        errorMessage: 'Unable to load your gender information.',
-      ));
-      return;
-    }
-
-    emit(state.copyWith(
-      isLoadingMatching: true,
-      matchingClothes: [],
-      clearErrorMessage: true,
-      clearSuccessMessage: true,
-    ));
-
-    try {
-      final predictedCategory =
-      await _classifier.classifyImage(image);
+      await _classifier.loadModel();
 
       if (isClosed) return;
 
-      if (predictedCategory == null ||
-          predictedCategory.trim().isEmpty) {
-        emit(state.copyWith(
-          isLoadingMatching: false,
-          errorMessage:
-          'Unable to recognize clothing. Please try another photo.',
-        ));
-        return;
-      }
+      final detectedCategory =
+      await _classifier.classifyImage(imageFile);
 
-      final prediction = predictedCategory.trim().toLowerCase();
-
-      String? detectedCategory;
-
-      if (prediction == 'pants') {
-        detectedCategory = 'Pants';
-      } else if (prediction == 'shirt') {
-        detectedCategory = 'Shirt';
-      }
+      if (isClosed) return;
 
       if (detectedCategory == null) {
-        emit(state.copyWith(
-          isLoadingMatching: false,
-          errorMessage:
-          'Unable to recognize clothing category. Please try another photo.',
-        ));
+        emit(
+          state.copyWith(
+            isLoadingMatching: false,
+            errorMessage: 'Unable to identify this clothing photo.',
+          ),
+        );
         return;
       }
 
-      // Ask for confirmation if the categories do not match.
+      // Check whether the detected category matches the selection.
       if (detectedCategory != state.selectedCategory) {
-        emit(state.copyWith(
-          isLoadingMatching: false,
-          detectedCategory: detectedCategory,
-          awaitingCategoryConfirmation: true,
-        ));
+        emit(
+          state.copyWith(
+            isLoadingMatching: false,
+            detectedCategory: detectedCategory,
+            awaitingCategoryConfirmation: true,
+            matchingClothes: [],
+          ),
+        );
         return;
       }
 
@@ -152,45 +108,55 @@ class WardrobeCubit extends Cubit<WardrobeState> {
     } catch (e) {
       if (isClosed) return;
 
-      emit(state.copyWith(
-        isLoadingMatching: false,
-        matchingClothes: [],
-        errorMessage: 'Unable to process image: $e',
-      ));
+      emit(
+        state.copyWith(
+          isLoadingMatching: false,
+          errorMessage: 'Unable to process the clothing photo: $e',
+        ),
+      );
     }
   }
 
-  // Handle category suggestion dialog result.
-  Future<void> confirmCategorySwitch(bool shouldSwitch) async {
+  // Confirm or cancel category switching.
+  Future<void> confirmCategorySwitch(bool confirm) async {
     if (!state.awaitingCategoryConfirmation) return;
 
+    if (!confirm) {
+      emit(
+        state.copyWith(
+          awaitingCategoryConfirmation: false,
+          detectedCategory: null,
+          selectedImage: null,
+          matchingClothes: [],
+          errorMessage: null,
+        ),
+      );
+      return;
+    }
+
     final detectedCategory = state.detectedCategory;
+    final gender = _pendingGender;
 
-    if (!shouldSwitch || detectedCategory == null) {
-      emit(state.copyWith(
+    if (detectedCategory == null || gender == null) {
+      emit(
+        state.copyWith(
+          awaitingCategoryConfirmation: false,
+          detectedCategory: null,
+          errorMessage: 'Unable to switch clothing category.',
+        ),
+      );
+      return;
+    }
+
+    emit(
+      state.copyWith(
+        selectedCategory: detectedCategory,
         awaitingCategoryConfirmation: false,
-        clearDetectedCategory: true,
+        detectedCategory: null,
+        isLoadingMatching: true,
         matchingClothes: [],
-      ));
-      return;
-    }
-
-    emit(state.copyWith(
-      selectedCategory: detectedCategory,
-      awaitingCategoryConfirmation: false,
-      clearDetectedCategory: true,
-      isLoadingMatching: true,
-    ));
-
-    final gender = _currentGender;
-
-    if (gender == null || gender.isEmpty) {
-      emit(state.copyWith(
-        isLoadingMatching: false,
-        errorMessage: 'Unable to load your gender information.',
-      ));
-      return;
-    }
+      ),
+    );
 
     await _fetchMatchingClothes(
       gender: gender,
@@ -198,50 +164,57 @@ class WardrobeCubit extends Cubit<WardrobeState> {
     );
   }
 
-  // Fetch matching catalog clothes.
+  // Get matching clothes from Firestore catalog.
   Future<void> _fetchMatchingClothes({
     required String gender,
     required String category,
   }) async {
     try {
-      final result = await _wardrobeService.getMatchingClothes(
+      final clothes = await _wardrobeService.getMatchingClothes(
         gender: gender,
         uploadedCategory: category,
       );
 
       if (isClosed) return;
 
-      emit(state.copyWith(
-        matchingClothes: result,
-        isLoadingMatching: false,
-        errorMessage: result.isEmpty
-            ? 'No matching clothes available.'
-            : null,
-        clearErrorMessage: result.isNotEmpty,
-      ));
+      emit(
+        state.copyWith(
+          isLoadingMatching: false,
+          matchingClothes: clothes,
+          errorMessage: null,
+          successMessage: clothes.isEmpty
+              ? null
+              : 'Matching clothes found successfully.',
+        ),
+      );
     } catch (e) {
       if (isClosed) return;
 
-      emit(state.copyWith(
-        matchingClothes: [],
-        isLoadingMatching: false,
-        errorMessage: 'Unable to load matching clothes: $e',
-      ));
+      emit(
+        state.copyWith(
+          isLoadingMatching: false,
+          matchingClothes: [],
+          errorMessage: 'Unable to load matching clothes: $e',
+        ),
+      );
     }
   }
 
   // Remove selected photo.
   void removePhoto() {
-    if (state.isLoadingMatching) return;
+    _pendingGender = null;
 
-    emit(state.copyWith(
-      clearSelectedImage: true,
-      matchingClothes: [],
-      clearDetectedCategory: true,
-      awaitingCategoryConfirmation: false,
-      clearErrorMessage: true,
-      successMessage: 'Photo removed.',
-    ));
+    emit(
+      state.copyWith(
+        selectedImage: null,
+        matchingClothes: [],
+        isLoadingMatching: false,
+        errorMessage: null,
+        successMessage: null,
+        detectedCategory: null,
+        awaitingCategoryConfirmation: false,
+      ),
+    );
   }
 
   @override

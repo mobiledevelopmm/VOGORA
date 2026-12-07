@@ -7,7 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import '../auth/cubit/auth_cubit.dart';
 import '../auth/widgets/fashion_background.dart';
 import 'cubit/wardrobe_cubit.dart';
-import 'cubit/wardrobe_state.dart';
+
 
 class WardrobePage extends StatelessWidget {
   const WardrobePage({super.key});
