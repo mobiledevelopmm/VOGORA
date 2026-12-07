@@ -232,6 +232,44 @@ class AuthService {
     await _firebaseAuth.signOut();
   }
 
+  // Save Profile Photo URL
+  Future<void> saveProfilePhoto(String photoUrl) async {
+    final user = _firebaseAuth.currentUser;
+
+    if (user == null) {
+      throw Exception('User is not logged in.');
+    }
+
+    if (photoUrl.trim().isEmpty) {
+      throw Exception('Profile photo URL cannot be empty.');
+    }
+
+    await _firestore.collection('users').doc(user.uid).set({
+      'photoUrl': photoUrl.trim(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+// Get Profile Photo URL
+  Future<String?> getProfilePhoto() async {
+    final user = _firebaseAuth.currentUser;
+
+    if (user == null) {
+      throw Exception('User is not logged in.');
+    }
+
+    final snapshot = await _firestore
+        .collection('users')
+        .doc(user.uid)
+        .get();
+
+    final photoUrl = snapshot.data()?['photoUrl'];
+
+    return photoUrl is String && photoUrl.isNotEmpty
+        ? photoUrl
+        : null;
+  }
+
   // Current User
   User? get currentUser => _firebaseAuth.currentUser;
 

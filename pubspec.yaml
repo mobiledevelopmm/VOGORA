@@ -26,6 +26,7 @@ dependencies:
   bloc: ^9.2.2
   tflite_flutter: ^0.12.1
   image: ^4.5.4
+  http: ^1.2.2
 
 dev_dependencies:
   flutter_test:
