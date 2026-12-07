@@ -1,18 +1,16 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:untitled/core/data/services/style_profile_service.dart';
 import 'package:untitled/core/presentation/pages/body%20measurements/body_shape_result_page.dart';
-import 'package:untitled/core/presentation/pages/my_style_profile_page/my_style_profile_page.dart';
-
-import '../auth/cubit/auth_cubit.dart';
-import '../auth/widgets/fashion_background.dart';
 import 'package:untitled/core/data/datasources/services/outfit_service.dart';
 import 'package:untitled/core/data/models/outfit_item_model.dart';
 
+import '../auth/cubit/auth_cubit.dart';
+import '../auth/widgets/fashion_background.dart';
 import '../choose undertone/choose_undertone_page.dart';
 import '../styled_for_you/styled_for_you_page.dart';
 import '../trending_styles/trending_styles_page.dart';
@@ -43,7 +41,6 @@ class HomePage extends StatelessWidget {
     },
   ];
 
-  // OPEN COLLECTION
   void _openCollection(
       BuildContext context, {
         required bool isTrending,
@@ -68,7 +65,6 @@ class HomePage extends StatelessWidget {
     );
   }
 
-
   Future<void> _openMyStyle(BuildContext context) async {
     final currentGender =
         context.read<AuthCubit>().state.userGender;
@@ -83,7 +79,8 @@ class HomePage extends StatelessWidget {
     }
 
     try {
-      final profile = await StyleProfileService().getStyleProfile();
+      final profile =
+      await StyleProfileService().getStyleProfile();
 
       if (!context.mounted) return;
 
@@ -91,7 +88,9 @@ class HomePage extends StatelessWidget {
 
       final isComplete =
           profile != null &&
-              ['Cool', 'Warm', 'Neutral'].contains(profile['undertone']) &&
+              ['Cool', 'Warm', 'Neutral'].contains(
+                profile['undertone'],
+              ) &&
               profile['bodyShape'] is String &&
               (profile['bodyShape'] as String).trim().isNotEmpty &&
               measurements is Map &&
@@ -128,10 +127,6 @@ class HomePage extends StatelessWidget {
     }
   }
 
-
-  // Show the welcome dialog before starting the style journey.
-
-  // STYLE JOURNEY DIALOG
   void _showStyleJourneyDialog(BuildContext context) {
     showDialog(
       context: context,
@@ -158,13 +153,12 @@ class HomePage extends StatelessWidget {
                     ),
                   ),
                 ),
-
                 Container(
                   width: 76,
                   height: 76,
-                  decoration: BoxDecoration(
+                  decoration: const BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       colors: [
                         Color(0xFFFFD6C9),
                         Color(0xFFF3B9B2),
@@ -177,9 +171,7 @@ class HomePage extends StatelessWidget {
                     color: berry,
                   ),
                 ),
-
                 const SizedBox(height: 17),
-
                 const Text(
                   'LET’S GET TO KNOW YOUR STYLE',
                   textAlign: TextAlign.center,
@@ -190,9 +182,7 @@ class HomePage extends StatelessWidget {
                     color: berry,
                   ),
                 ),
-
                 const SizedBox(height: 9),
-
                 const Text(
                   'Let’s Discover Your Style',
                   textAlign: TextAlign.center,
@@ -202,9 +192,7 @@ class HomePage extends StatelessWidget {
                     color: espresso,
                   ),
                 ),
-
                 const SizedBox(height: 10),
-
                 const Text(
                   'Everyone has a unique style. Tell us a little '
                       'about yourself so we can find outfits that '
@@ -216,35 +204,25 @@ class HomePage extends StatelessWidget {
                     color: secondary,
                   ),
                 ),
-
                 const SizedBox(height: 21),
-
                 _journeyStep(
                   icon: Icons.palette_outlined,
                   title: 'Choose Your Undertone',
-                  subtitle:
-                  'Find the colors that complement your skin.',
+                  subtitle: 'Find the colors that complement your skin.',
                 ),
-
                 const SizedBox(height: 14),
-
                 _journeyStep(
                   icon: Icons.straighten_rounded,
                   title: 'Enter Your Measurements',
                   subtitle: 'Tell us your body measurements.',
                 ),
-
                 const SizedBox(height: 14),
-
                 _journeyStep(
                   icon: Icons.checkroom_outlined,
                   title: 'Discover Your Style',
-                  subtitle:
-                  'Explore outfits suited to your body shape.',
+                  subtitle: 'Explore outfits suited to your body shape.',
                 ),
-
                 const SizedBox(height: 23),
-
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
@@ -256,7 +234,7 @@ class HomePage extends StatelessWidget {
                         rootNavigator: true,
                       ).push(
                         MaterialPageRoute(
-                          builder: (context) =>
+                          builder: (_) =>
                           const ChooseUndertonePage(),
                         ),
                       );
@@ -265,9 +243,7 @@ class HomePage extends StatelessWidget {
                       backgroundColor: berry,
                       foregroundColor: Colors.white,
                       elevation: 0,
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 14,
-                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(15),
                       ),
@@ -291,9 +267,7 @@ class HomePage extends StatelessWidget {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 7),
-
                 TextButton(
                   onPressed: () => Navigator.pop(dialogContext),
                   child: const Text(
@@ -313,7 +287,6 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  // STYLE JOURNEY STEP
   Widget _journeyStep({
     required IconData icon,
     required String title,
@@ -328,15 +301,9 @@ class HomePage extends StatelessWidget {
             color: const Color(0xFFF5E5E2),
             borderRadius: BorderRadius.circular(13),
           ),
-          child: Icon(
-            icon,
-            size: 21,
-            color: berry,
-          ),
+          child: Icon(icon, size: 21, color: berry),
         ),
-
         const SizedBox(width: 12),
-
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -365,7 +332,6 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  // LOAD TRENDING PREVIEW IMAGES
   Future<List<Map<String, String>>> _loadTrendingPreviews(
       String gender,
       ) async {
@@ -410,22 +376,37 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const double previewHeight = 250;
+    const double previewHeight = 220;
+    const double cardSpacing = 12;
 
     final gender =
         context.watch<AuthCubit>().state.userGender ?? 'Female';
 
-    return FashionBackground(
-      overlayOpacity: 0.84,
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 25),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // HEADER
-              Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final screenWidth = constraints.maxWidth;
+        final horizontalPadding = screenWidth < 360 ? 16.0 : 20.0;
+
+        final availableWidth =
+            screenWidth - (horizontalPadding * 2);
+
+        final cardWidth =
+            (availableWidth - cardSpacing) / 2;
+
+        return FashionBackground(
+          overlayOpacity: 0.84,
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                horizontalPadding,
+                12,
+                horizontalPadding,
+                25,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // HEADER
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -448,307 +429,301 @@ class HomePage extends StatelessWidget {
                       ),
                     ],
                   ),
-                ],
-              ),
 
-              const SizedBox(height: 20),
+                  const SizedBox(height: 20),
 
-              // HERO BANNER
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(20, 20, 15, 20),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(25),
-                  gradient: const LinearGradient(
-                    colors: [
-                      Color(0xFFFFD6C9),
-                      Color(0xFFF3B9B2),
-                      Color(0xFFE8B6B8),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: berry.withValues(alpha: 0.13),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
+                  // HERO BANNER
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(
+                      20, 20, 15, 20,
                     ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment:
-                        CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'YOUR STYLE, YOUR STORY',
-                            style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 1.7,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(25),
+                      gradient: const LinearGradient(
+                        colors: [
+                          Color(0xFFFFD6C9),
+                          Color(0xFFF3B9B2),
+                          Color(0xFFE8B6B8),
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: berry.withValues(alpha: 0.13),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment:
+                            CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'YOUR STYLE, YOUR STORY',
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 1.7,
+                                  color: berry,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              const Text(
+                                'Discover the Style\nThat Feels Like You.',
+                                style: TextStyle(
+                                  fontSize: 22,
+                                  height: 1.2,
+                                  fontWeight: FontWeight.w800,
+                                  color: espresso,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              const Text(
+                                'Explore outfits made for your personality.',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: secondary,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              ElevatedButton(
+                                onPressed: () => _openMyStyle(context),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: berry,
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 15,
+                                    vertical: 10,
+                                  ),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius:
+                                    BorderRadius.circular(12),
+                                  ),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'Explore My Style',
+                                      style: TextStyle(fontSize: 11),
+                                    ),
+                                    SizedBox(width: 7),
+                                    Icon(
+                                      Icons.arrow_forward_rounded,
+                                      size: 14,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Icon(
+                          Icons.checkroom_rounded,
+                          size: 76,
+                          color: Color(0x6691475B),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 28),
+
+                  // STYLED FOR YOU
+                  _sectionHeader(
+                    title: 'Styled For You',
+                    subtitle: 'Discover outfits made for your style',
+                    onSeeAll: () {
+                      _openCollection(
+                        context,
+                        isTrending: false,
+                      );
+                    },
+                  ),
+
+                  const SizedBox(height: 14),
+
+                  SizedBox(
+                    height: previewHeight,
+                    child: StreamBuilder<List<OutfitItem>>(
+                      stream: OutfitService(
+                        FirebaseFirestore.instance,
+                      ).getOutfits(
+                        gender: gender,
+                        type: 'styled_for_you',
+                      ),
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
+                          return const Center(
+                            child: CircularProgressIndicator(
                               color: berry,
                             ),
-                          ),
+                          );
+                        }
 
-                          const SizedBox(height: 10),
-
-                          const Text(
-                            'Discover the Style\nThat Feels Like You.',
-                            style: TextStyle(
-                              fontSize: 22,
-                              height: 1.2,
-                              fontWeight: FontWeight.w800,
-                              color: espresso,
+                        if (snapshot.hasError) {
+                          return const Center(
+                            child: Text(
+                              'Unable to load outfits',
+                              style: TextStyle(color: secondary),
                             ),
-                          ),
+                          );
+                        }
 
-                          const SizedBox(height: 8),
+                        final outfits = snapshot.data ?? [];
 
-                          const Text(
-                            'Explore outfits made for your personality.',
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: secondary,
+                        final casual = outfits.where((outfit) {
+                          return outfit.category
+                              .trim()
+                              .toLowerCase() ==
+                              'casual';
+                        }).toList();
+
+                        final korean = outfits.where((outfit) {
+                          return outfit.category
+                              .trim()
+                              .toLowerCase() ==
+                              'korean';
+                        }).toList();
+
+                        final List<OutfitItem> previewOutfits = [];
+
+                        if (casual.isNotEmpty) {
+                          previewOutfits.add(casual.first);
+                        }
+
+                        if (korean.isNotEmpty) {
+                          previewOutfits.add(korean.first);
+                        }
+
+                        if (previewOutfits.isEmpty) {
+                          return const Center(
+                            child: Text(
+                              'No outfits available',
+                              style: TextStyle(color: secondary),
                             ),
-                          ),
+                          );
+                        }
 
-                          const SizedBox(height: 14),
+                        return ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: previewOutfits.length,
+                          separatorBuilder: (_, _) =>
+                          const SizedBox(width: cardSpacing),
+                          itemBuilder: (context, index) {
+                            final outfit = previewOutfits[index];
 
-                          ElevatedButton(
-                            onPressed: () => _openMyStyle(context),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: berry,
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 15,
-                                vertical: 10,
-                              ),
-                              minimumSize: Size.zero,
-                              tapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
-                              shape: RoundedRectangleBorder(
-                                borderRadius:
-                                BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'Explore My Style',
-                                  style: TextStyle(fontSize: 11),
-                                ),
-                                SizedBox(width: 7),
-                                Icon(
-                                  Icons.arrow_forward_rounded,
-                                  size: 14,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
+                            return _PreviewCard(
+                              title: outfit.category,
+                              imageUrl: outfit.imageURL,
+                              width: cardWidth,
+                              onTap: () {
+                                _openCollection(
+                                  context,
+                                  isTrending: false,
+                                  category: outfit.category,
+                                );
+                              },
+                            );
+                          },
+                        );
+                      },
                     ),
-
-                    const SizedBox(width: 8),
-
-                    const Icon(
-                      Icons.checkroom_rounded,
-                      size: 76,
-                      color: Color(0x6691475B),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 28),
-
-              // STYLED FOR YOU
-              _sectionHeader(
-                title: 'Styled For You',
-                subtitle: 'Discover outfits made for your style',
-                onSeeAll: () {
-                  _openCollection(
-                    context,
-                    isTrending: false,
-                  );
-                },
-              ),
-
-              const SizedBox(height: 14),
-
-              SizedBox(
-                height: previewHeight,
-                child: StreamBuilder<List<OutfitItem>>(
-                  stream: OutfitService(
-                    FirebaseFirestore.instance,
-                  ).getOutfits(
-                    gender: gender,
-                    type: 'styled_for_you',
                   ),
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState ==
-                        ConnectionState.waiting) {
-                      return const Center(
-                        child: CircularProgressIndicator(
-                          color: berry,
-                        ),
+
+                  const SizedBox(height: 28),
+
+                  // TRENDING STYLES
+                  _sectionHeader(
+                    title: 'Trending Styles',
+                    subtitle:
+                    'Explore the latest fashion inspiration',
+                    onSeeAll: () {
+                      _openCollection(
+                        context,
+                        isTrending: true,
                       );
-                    }
+                    },
+                  ),
 
-                    if (snapshot.hasError) {
-                      return const Center(
-                        child: Text(
-                          'Unable to load outfits',
-                          style: TextStyle(color: secondary),
-                        ),
-                      );
-                    }
+                  const SizedBox(height: 14),
 
-                    final outfits = snapshot.data ?? [];
+                  SizedBox(
+                    height: previewHeight,
+                    child: FutureBuilder<List<Map<String, String>>>(
+                      future: _loadTrendingPreviews(gender),
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
+                          return const Center(
+                            child: CircularProgressIndicator(
+                              color: berry,
+                            ),
+                          );
+                        }
 
-                    final casual = outfits.where((outfit) {
-                      return outfit.category
-                          .trim()
-                          .toLowerCase() ==
-                          'casual';
-                    }).toList();
+                        if (snapshot.hasError) {
+                          return const Center(
+                            child: Text(
+                              'Unable to load trending styles',
+                              style: TextStyle(color: secondary),
+                            ),
+                          );
+                        }
 
-                    final korean = outfits.where((outfit) {
-                      return outfit.category
-                          .trim()
-                          .toLowerCase() ==
-                          'korean';
-                    }).toList();
+                        final previews = snapshot.data ?? [];
 
-                    final List<OutfitItem> previewOutfits = [];
+                        if (previews.isEmpty) {
+                          return const Center(
+                            child: Text(
+                              'No trending images available',
+                              style: TextStyle(color: secondary),
+                            ),
+                          );
+                        }
 
-                    if (casual.isNotEmpty) {
-                      previewOutfits.add(casual.first);
-                    }
+                        return ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: previews.length,
+                          separatorBuilder: (_, _) =>
+                          const SizedBox(width: cardSpacing),
+                          itemBuilder: (context, index) {
+                            final item = previews[index];
 
-                    if (korean.isNotEmpty) {
-                      previewOutfits.add(korean.first);
-                    }
-
-                    if (previewOutfits.isEmpty) {
-                      return const Center(
-                        child: Text(
-                          'No outfits available',
-                          style: TextStyle(color: secondary),
-                        ),
-                      );
-                    }
-
-                    return ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: previewOutfits.length,
-                      separatorBuilder: (context, index) {
-                        return const SizedBox(width: 14);
-                      },
-                      itemBuilder: (context, index) {
-                        final outfit = previewOutfits[index];
-
-                        return _PreviewCard(
-                          title: outfit.category,
-                          imageUrl: outfit.imageURL,
-                          onTap: () {
-                            _openCollection(
-                              context,
-                              isTrending: false,
-                              category: outfit.category,
+                            return _AssetPreviewCard(
+                              title: item['title']!,
+                              imagePath: item['image']!,
+                              width: cardWidth,
+                              onTap: () {
+                                _openCollection(
+                                  context,
+                                  isTrending: true,
+                                );
+                              },
                             );
                           },
                         );
                       },
-                    );
-                  },
-                ),
+                    ),
+                  ),
+                ],
               ),
-
-              const SizedBox(height: 28),
-
-              // TRENDING STYLES
-              _sectionHeader(
-                title: 'Trending Styles',
-                subtitle:
-                'Explore the latest fashion inspiration',
-                onSeeAll: () {
-                  _openCollection(
-                    context,
-                    isTrending: true,
-                  );
-                },
-              ),
-
-              const SizedBox(height: 14),
-
-              SizedBox(
-                height: previewHeight,
-                child: FutureBuilder<List<Map<String, String>>>(
-                  future: _loadTrendingPreviews(gender),
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState ==
-                        ConnectionState.waiting) {
-                      return const Center(
-                        child: CircularProgressIndicator(
-                          color: berry,
-                        ),
-                      );
-                    }
-
-                    if (snapshot.hasError) {
-                      return const Center(
-                        child: Text(
-                          'Unable to load trending styles',
-                          style: TextStyle(color: secondary),
-                        ),
-                      );
-                    }
-
-                    final previews = snapshot.data ?? [];
-
-                    if (previews.isEmpty) {
-                      return const Center(
-                        child: Text(
-                          'No trending images available',
-                          style: TextStyle(color: secondary),
-                        ),
-                      );
-                    }
-
-                    return ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: previews.length,
-                      separatorBuilder: (context, index) {
-                        return const SizedBox(width: 14);
-                      },
-                      itemBuilder: (context, index) {
-                        final item = previews[index];
-
-                        return _AssetPreviewCard(
-                          title: item['title']!,
-                          imagePath: item['image']!,
-                          onTap: () {
-                            _openCollection(
-                              context,
-                              isTrending: true,
-                            );
-                          },
-                        );
-                      },
-                    );
-                  },
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -783,7 +758,6 @@ class HomePage extends StatelessWidget {
             ],
           ),
         ),
-
         TextButton(
           onPressed: onSeeAll,
           style: TextButton.styleFrom(
@@ -818,11 +792,13 @@ class HomePage extends StatelessWidget {
 class _PreviewCard extends StatelessWidget {
   final String title;
   final String imageUrl;
+  final double width;
   final VoidCallback onTap;
 
   const _PreviewCard({
     required this.title,
     required this.imageUrl,
+    required this.width,
     required this.onTap,
   });
 
@@ -830,12 +806,13 @@ class _PreviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return _PreviewCardLayout(
       title: title,
+      width: width,
       onTap: onTap,
       image: Image.network(
         imageUrl,
         width: double.infinity,
         height: double.infinity,
-        fit: BoxFit.cover,
+        fit: BoxFit.contain,
         errorBuilder: (context, error, stackTrace) {
           return _previewImageError();
         },
@@ -848,11 +825,13 @@ class _PreviewCard extends StatelessWidget {
 class _AssetPreviewCard extends StatelessWidget {
   final String title;
   final String imagePath;
+  final double width;
   final VoidCallback onTap;
 
   const _AssetPreviewCard({
     required this.title,
     required this.imagePath,
+    required this.width,
     required this.onTap,
   });
 
@@ -860,12 +839,13 @@ class _AssetPreviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return _PreviewCardLayout(
       title: title,
+      width: width,
       onTap: onTap,
       image: Image.asset(
         imagePath,
         width: double.infinity,
         height: double.infinity,
-        fit: BoxFit.cover,
+        fit: BoxFit.contain,
         errorBuilder: (context, error, stackTrace) {
           return _previewImageError();
         },
@@ -877,11 +857,13 @@ class _AssetPreviewCard extends StatelessWidget {
 // SHARED IMAGE CARD
 class _PreviewCardLayout extends StatelessWidget {
   final String title;
+  final double width;
   final VoidCallback onTap;
   final Widget image;
 
   const _PreviewCardLayout({
     required this.title,
+    required this.width,
     required this.onTap,
     required this.image,
   });
@@ -891,8 +873,9 @@ class _PreviewCardLayout extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 185,
+        width: width,
         decoration: BoxDecoration(
+          color: const Color(0xFFF7EEF0),
           borderRadius: BorderRadius.circular(22),
           boxShadow: [
             BoxShadow(
@@ -908,7 +891,6 @@ class _PreviewCardLayout extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               image,
-
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -923,19 +905,17 @@ class _PreviewCardLayout extends StatelessWidget {
                   ),
                 ),
               ),
-
-              // CATEGORY NAME ONLY
               Positioned(
-                left: 14,
-                right: 14,
-                bottom: 16,
+                left: 12,
+                right: 12,
+                bottom: 14,
                 child: Text(
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 17,
+                    fontSize: 15,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.5,
                   ),
