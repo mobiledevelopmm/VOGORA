@@ -1,63 +1,73 @@
 
-import 'dart:io';
-
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../data/services/wardrobe_service.dart';
-import '../../../data/services/clothing_classifier_service.dart';
 import '../auth/cubit/auth_cubit.dart';
 import '../auth/widgets/fashion_background.dart';
+import 'cubit/wardrobe_cubit.dart';
+import 'cubit/wardrobe_state.dart';
 
-class WardrobePage extends StatefulWidget {
+class WardrobePage extends StatelessWidget {
   const WardrobePage({super.key});
 
   @override
-  State<WardrobePage> createState() => _WardrobePageState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => WardrobeCubit(),
+      child: const _WardrobeView(),
+    );
+  }
 }
 
-class _WardrobePageState extends State<WardrobePage> {
+class _WardrobeView extends StatelessWidget {
+  const _WardrobeView();
+
   static const Color darkBrown = Color(0xFF29211F);
   static const Color berry = Color(0xFF8D5365);
   static const Color softPink = Color(0xFFF2E5E8);
 
-  final ImagePicker _picker = ImagePicker();
-  final WardrobeService _wardrobeService = WardrobeService();
-  final ClothingClassifierService _classifier =
-  ClothingClassifierService();
+  // Pick image from camera or gallery.
+  Future<void> _pickImage(
+      BuildContext context,
+      ImageSource source,
+      ) async {
+    final userId = FirebaseAuth.instance.currentUser?.uid;
 
-  String selectedCategory = 'Shirt';
-
-  File? selectedImage;
-  bool isLoadingMatching = false;
-
-  List<Map<String, dynamic>> matchingClothes = [];
-
-  Future<void> _pickImage(ImageSource source) async {
-    try {
-      final XFile? image = await _picker.pickImage(
-        source: source,
-        imageQuality: 85,
-      );
-
-      if (image == null || !mounted) return;
-
-      setState(() {
-        selectedImage = File(image.path);
-        matchingClothes = [];
-      });
-
-      await _loadMatchingClothes();
-    } catch (e) {
-      if (!mounted) return;
-      _showMessage('Unable to select image: $e');
+    if (userId == null) {
+      _showMessage(context, 'Please login again.');
+      return;
     }
+
+    final gender = context.read<AuthCubit>().state.userGender;
+
+    if (gender == null || gender.isEmpty) {
+      _showMessage(
+        context,
+        'Unable to load your gender information.',
+      );
+      return;
+    }
+
+    await context.read<WardrobeCubit>().pickImage(
+      source: source,
+      gender: gender,
+    );
   }
 
-  Future<bool> _showCategorySuggestion(
+  // Show message.
+  void _showMessage(BuildContext context, String message) {
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  // Category confirmation dialog.
+  Future<void> _showCategorySuggestion(
+      BuildContext context,
       String detectedCategory,
       ) async {
     final result = await showDialog<bool>(
@@ -111,146 +121,18 @@ class _WardrobePageState extends State<WardrobePage> {
       },
     );
 
-    return result ?? false;
-  }
+    if (!context.mounted) return;
 
-  Future<void> _loadMatchingClothes() async {
-    final image = selectedImage;
-
-    if (image == null) return;
-
-    final gender = context.read<AuthCubit>().state.userGender;
-    final userId = FirebaseAuth.instance.currentUser?.uid;
-
-    debugPrint(
-      'Firebase Project: ${Firebase.app().options.projectId}',
+    context.read<WardrobeCubit>().confirmCategorySwitch(
+      result ?? false,
     );
-    debugPrint('Current User: $userId');
-    debugPrint('Selected Category: $selectedCategory');
-
-    if (userId == null) {
-      _showMessage('Please login again.');
-      return;
-    }
-
-    if (gender == null || gender.isEmpty) {
-      _showMessage('Unable to load your gender information.');
-      return;
-    }
-
-    setState(() {
-      isLoadingMatching = true;
-      matchingClothes = [];
-    });
-
-    try {
-      // Step 1: Classify uploaded image.
-      final predictedCategory =
-      await _classifier.classifyImage(image);
-
-      if (!mounted) return;
-
-      debugPrint('Predicted Category: $predictedCategory');
-
-      // Step 2: Check prediction.
-      if (predictedCategory == null ||
-          predictedCategory.trim().isEmpty) {
-        _showMessage(
-          'Unable to recognize clothing. Please try another photo.',
-        );
-        return;
-      }
-
-      // Step 3: Normalize AI prediction.
-      final normalizedPrediction =
-      predictedCategory.trim().toLowerCase();
-
-      String? detectedCategory;
-
-      if (normalizedPrediction == 'pants') {
-        detectedCategory = 'Pants';
-      } else if (normalizedPrediction == 'shirt') {
-        detectedCategory = 'Shirt';
-      }
-
-      if (detectedCategory == null) {
-        debugPrint(
-          'Unknown category prediction: $predictedCategory',
-        );
-
-        _showMessage(
-          'Unable to recognize clothing category. Please try another photo.',
-        );
-        return;
-      }
-
-      // Step 4: Suggest switching if categories do not match.
-      if (detectedCategory != selectedCategory) {
-        final shouldSwitch =
-        await _showCategorySuggestion(detectedCategory);
-
-        if (!mounted) return;
-
-        if (!shouldSwitch) {
-          return;
-        }
-
-        setState(() {
-          selectedCategory = detectedCategory!;
-        });
-
-        debugPrint(
-          'Category switched to: $selectedCategory',
-        );
-      }
-
-      // Step 5: Load matching clothes.
-      final result = await _wardrobeService.getMatchingClothes(
-        gender: gender,
-        uploadedCategory: selectedCategory,
-      );
-
-      if (!mounted) return;
-
-      setState(() {
-        matchingClothes = result;
-      });
-
-      debugPrint('Matching clothes found: ${result.length}');
-
-      if (result.isEmpty) {
-        _showMessage('No matching clothes available.');
-      }
-    } catch (e, stackTrace) {
-      debugPrint('Wardrobe error: $e');
-      debugPrintStack(stackTrace: stackTrace);
-
-      if (!mounted) return;
-
-      setState(() {
-        matchingClothes = [];
-      });
-
-      _showMessage('Unable to process image: $e');
-    } finally {
-      if (mounted) {
-        setState(() {
-          isLoadingMatching = false;
-        });
-      }
-    }
   }
 
-  void _removePhoto() {
-    setState(() {
-      selectedImage = null;
-      matchingClothes = [];
-    });
-
-    _showMessage('Photo removed.');
-  }
-
-  void _showImageOptions() {
+  // Camera and gallery options.
+  void _showImageOptions(
+      BuildContext context,
+      WardrobeState state,
+      ) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
@@ -259,14 +141,14 @@ class _WardrobePageState extends State<WardrobePage> {
           top: Radius.circular(24),
         ),
       ),
-      builder: (context) {
+      builder: (sheetContext) {
         return Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Upload $selectedCategory Photo',
+                'Upload ${state.selectedCategory} Photo',
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -281,8 +163,8 @@ class _WardrobePageState extends State<WardrobePage> {
                 ),
                 title: const Text('Take a Photo'),
                 onTap: () {
-                  Navigator.pop(context);
-                  _pickImage(ImageSource.camera);
+                  Navigator.pop(sheetContext);
+                  _pickImage(context, ImageSource.camera);
                 },
               ),
               ListTile(
@@ -292,8 +174,8 @@ class _WardrobePageState extends State<WardrobePage> {
                 ),
                 title: const Text('Choose from Gallery'),
                 onTap: () {
-                  Navigator.pop(context);
-                  _pickImage(ImageSource.gallery);
+                  Navigator.pop(sheetContext);
+                  _pickImage(context, ImageSource.gallery);
                 },
               ),
             ],
@@ -303,27 +185,20 @@ class _WardrobePageState extends State<WardrobePage> {
     );
   }
 
-  void _showMessage(String message) {
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
-  }
-
-  Widget _categoryButton(String category) {
-    final isSelected = selectedCategory == category;
+  // Category selection button.
+  Widget _categoryButton(
+      BuildContext context,
+      WardrobeState state,
+      String category,
+      ) {
+    final isSelected = state.selectedCategory == category;
 
     return Expanded(
       child: GestureDetector(
-        onTap: isLoadingMatching
+        onTap: state.isLoadingMatching
             ? null
             : () {
-          setState(() {
-            selectedCategory = category;
-            selectedImage = null;
-            matchingClothes = [];
-          });
+          context.read<WardrobeCubit>().selectCategory(category);
         },
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 13),
@@ -349,6 +224,7 @@ class _WardrobePageState extends State<WardrobePage> {
     );
   }
 
+  // Section title.
   Widget _sectionTitle(String title, String subtitle) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -373,7 +249,14 @@ class _WardrobePageState extends State<WardrobePage> {
     );
   }
 
-  Widget _buildPhotoCard() {
+  // Uploaded photo card.
+  Widget _buildPhotoCard(
+      BuildContext context,
+      WardrobeState state,
+      ) {
+    final selectedImage = state.selectedImage;
+    final isLoading = state.isLoadingMatching;
+
     return Container(
       width: double.infinity,
       height: 260,
@@ -388,7 +271,9 @@ class _WardrobePageState extends State<WardrobePage> {
       child: selectedImage == null
           ? InkWell(
         borderRadius: BorderRadius.circular(20),
-        onTap: isLoadingMatching ? null : _showImageOptions,
+        onTap: isLoading
+            ? null
+            : () => _showImageOptions(context, state),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -406,7 +291,7 @@ class _WardrobePageState extends State<WardrobePage> {
             ),
             const SizedBox(height: 14),
             Text(
-              'Upload $selectedCategory Photo',
+              'Upload ${state.selectedCategory} Photo',
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
@@ -427,10 +312,10 @@ class _WardrobePageState extends State<WardrobePage> {
           fit: StackFit.expand,
           children: [
             Image.file(
-              selectedImage!,
+              selectedImage,
               fit: BoxFit.contain,
             ),
-            if (isLoadingMatching)
+            if (isLoading)
               Container(
                 color: Colors.black26,
                 child: const Center(
@@ -443,8 +328,11 @@ class _WardrobePageState extends State<WardrobePage> {
               top: 10,
               right: 10,
               child: IconButton(
-                onPressed:
-                isLoadingMatching ? null : _removePhoto,
+                onPressed: isLoading
+                    ? null
+                    : () {
+                  context.read<WardrobeCubit>().removePhoto();
+                },
                 style: IconButton.styleFrom(
                   backgroundColor: Colors.white,
                 ),
@@ -459,9 +347,9 @@ class _WardrobePageState extends State<WardrobePage> {
               bottom: 10,
               right: 10,
               child: TextButton.icon(
-                onPressed: isLoadingMatching
+                onPressed: isLoading
                     ? null
-                    : _showImageOptions,
+                    : () => _showImageOptions(context, state),
                 style: TextButton.styleFrom(
                   backgroundColor: Colors.white,
                 ),
@@ -481,64 +369,7 @@ class _WardrobePageState extends State<WardrobePage> {
     );
   }
 
-  Widget _buildMatchingClothes() {
-    if (isLoadingMatching) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(20),
-          child: CircularProgressIndicator(color: berry),
-        ),
-      );
-    }
-
-    if (selectedImage == null) {
-      return _emptyMessage(
-        Icons.style_outlined,
-        'Choose a clothing photo to see matching suggestions.',
-      );
-    }
-
-    if (matchingClothes.isEmpty) {
-      return _emptyMessage(
-        Icons.style_outlined,
-        'No matching clothes available.',
-      );
-    }
-
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: matchingClothes.length,
-      gridDelegate:
-      const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-        childAspectRatio: 0.85,
-      ),
-      itemBuilder: (context, index) {
-        final item = matchingClothes[index];
-        final imageURL = item['imageURL']?.toString() ?? '';
-
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: Image.network(
-            imageURL,
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => Container(
-              color: softPink,
-              child: const Icon(
-                Icons.broken_image_outlined,
-                color: berry,
-                size: 35,
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
+  // Empty state.
   Widget _emptyMessage(IconData icon, String message) {
     return Container(
       width: double.infinity,
@@ -564,65 +395,149 @@ class _WardrobePageState extends State<WardrobePage> {
     );
   }
 
-  @override
-  void dispose() {
-    _classifier.dispose();
-    super.dispose();
+  // Matching clothes.
+  Widget _buildMatchingClothes(WardrobeState state) {
+    if (state.isLoadingMatching) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(20),
+          child: CircularProgressIndicator(color: berry),
+        ),
+      );
+    }
+
+    if (state.selectedImage == null) {
+      return _emptyMessage(
+        Icons.style_outlined,
+        'Choose a clothing photo to see matching suggestions.',
+      );
+    }
+
+    if (state.matchingClothes.isEmpty) {
+      return _emptyMessage(
+        Icons.style_outlined,
+        'No matching clothes available.',
+      );
+    }
+
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: state.matchingClothes.length,
+      gridDelegate:
+      const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 12,
+        mainAxisSpacing: 12,
+        childAspectRatio: 0.85,
+      ),
+      itemBuilder: (context, index) {
+        final item = state.matchingClothes[index];
+        final imageURL = item['imageURL']?.toString() ?? '';
+
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Image.network(
+            imageURL,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) {
+              return Container(
+                color: softPink,
+                child: const Icon(
+                  Icons.broken_image_outlined,
+                  color: berry,
+                  size: 35,
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return FashionBackground(
-      overlayOpacity: 0.82,
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'My Wardrobe',
-                style: TextStyle(
-                  fontSize: 27,
-                  fontWeight: FontWeight.bold,
-                  color: darkBrown,
+    return BlocListener<WardrobeCubit, WardrobeState>(
+      listenWhen: (previous, current) {
+        return previous.errorMessage != current.errorMessage ||
+            previous.successMessage != current.successMessage ||
+            (!previous.awaitingCategoryConfirmation &&
+                current.awaitingCategoryConfirmation);
+      },
+      listener: (context, state) {
+        if (state.errorMessage != null) {
+          _showMessage(context, state.errorMessage!);
+        }
+
+        if (state.successMessage != null) {
+          _showMessage(context, state.successMessage!);
+        }
+
+        if (state.awaitingCategoryConfirmation &&
+            state.detectedCategory != null) {
+          _showCategorySuggestion(
+            context,
+            state.detectedCategory!,
+          );
+        }
+      },
+      child: BlocBuilder<WardrobeCubit, WardrobeState>(
+        builder: (context, state) {
+          return FashionBackground(
+            overlayOpacity: 0.82,
+            child: SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'My Wardrobe',
+                      style: TextStyle(
+                        fontSize: 27,
+                        fontWeight: FontWeight.bold,
+                        color: darkBrown,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Find clothes that match your style.',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: darkBrown.withValues(alpha: 0.7),
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    _sectionTitle(
+                      'Add Your Clothes',
+                      'Choose the clothing category first.',
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        _categoryButton(context, state, 'Shirt'),
+                        const SizedBox(width: 12),
+                        _categoryButton(context, state, 'Pants'),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    _buildPhotoCard(context, state),
+                    const SizedBox(height: 30),
+                    _sectionTitle(
+                      'Matching Clothes',
+                      state.selectedCategory == 'Shirt'
+                          ? 'Pants to match your shirt.'
+                          : 'Shirts to match your pants.',
+                    ),
+                    const SizedBox(height: 14),
+                    _buildMatchingClothes(state),
+                  ],
                 ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                'Find clothes that match your style.',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: darkBrown.withValues(alpha: 0.7),
-                ),
-              ),
-              const SizedBox(height: 28),
-              _sectionTitle(
-                'Add Your Clothes',
-                'Choose the clothing category first.',
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  _categoryButton('Shirt'),
-                  const SizedBox(width: 12),
-                  _categoryButton('Pants'),
-                ],
-              ),
-              const SizedBox(height: 18),
-              _buildPhotoCard(),
-              const SizedBox(height: 30),
-              _sectionTitle(
-                'Matching Clothes',
-                selectedCategory == 'Shirt'
-                    ? 'Pants to match your shirt.'
-                    : 'Shirts to match your pants.',
-              ),
-              const SizedBox(height: 14),
-              _buildMatchingClothes(),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }

@@ -24,7 +24,8 @@ class BodyShapeResultPage extends StatefulWidget {
   });
 
   @override
-  State<BodyShapeResultPage> createState() => _BodyShapeResultPageState();
+  State<BodyShapeResultPage> createState() =>
+      _BodyShapeResultPageState();
 }
 
 class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
@@ -215,7 +216,6 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
     }
   }
 
-
   List<OutfitItem> _filterRecommendedOutfits(
       List<OutfitItem> outfits,
       ) {
@@ -224,8 +224,7 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
           outfit.gender.trim().toLowerCase() ==
               widget.gender.trim().toLowerCase();
 
-      final matchesBodyShape =
-      outfit.suitableBodyShapes.any(
+      final matchesBodyShape = outfit.suitableBodyShapes.any(
             (shape) =>
         shape.trim().toLowerCase() ==
             widget.bodyShape.trim().toLowerCase(),
@@ -247,7 +246,6 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Header
                 // Header
                 Row(
                   children: [
@@ -281,9 +279,13 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
                           return;
                         }
 
-                        Navigator.of(context, rootNavigator: true).push(
+                        Navigator.of(
+                          context,
+                          rootNavigator: true,
+                        ).push(
                           MaterialPageRoute(
-                            builder: (_) => const MyStyleProfilePage(),
+                            builder: (_) =>
+                            const MyStyleProfilePage(),
                           ),
                         );
                       },
@@ -299,6 +301,7 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
                     ),
                   ],
                 ),
+
                 const SizedBox(height: 25),
 
                 const Center(
@@ -319,13 +322,16 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
                   child: Text(
                     'We have estimated your body shape!',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: secondary, fontSize: 12),
+                    style: TextStyle(
+                      color: secondary,
+                      fontSize: 12,
+                    ),
                   ),
                 ),
 
                 const SizedBox(height: 28),
 
-                // Main result card
+                // Main Result Card
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(
@@ -360,7 +366,11 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
                           color: Colors.white.withValues(alpha: 0.65),
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(shapeIcon, color: berry, size: 48),
+                        child: Icon(
+                          shapeIcon,
+                          color: berry,
+                          size: 48,
+                        ),
                       ),
                       const SizedBox(height: 20),
                       const Text(
@@ -398,13 +408,15 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
 
                 const SizedBox(height: 25),
 
-                // User information
+                // User Information
                 Container(
                   padding: const EdgeInsets.all(17),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.85),
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: const Color(0xFFE9D9D6)),
+                    border: Border.all(
+                      color: const Color(0xFFE9D9D6),
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -442,7 +454,7 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
 
                 const SizedBox(height: 25),
 
-                // Styling tips
+                // Styling Tips
                 const Text(
                   'Styling Tips For You',
                   style: TextStyle(
@@ -456,7 +468,10 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
 
                 const Text(
                   'Ideas to help you explore your personal style.',
-                  style: TextStyle(color: secondary, fontSize: 11),
+                  style: TextStyle(
+                    color: secondary,
+                    fontSize: 11,
+                  ),
                 ),
 
                 const SizedBox(height: 15),
@@ -495,7 +510,7 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
 
                 const SizedBox(height: 22),
 
-                // Recommended outfits
+                // Recommended Outfits
                 const Text(
                   'See My Recommended Outfits',
                   style: TextStyle(
@@ -508,7 +523,8 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
                 const SizedBox(height: 5),
 
                 Text(
-                  'Outfits selected for your ${widget.bodyShape} body shape.',
+                  'Outfits selected for your '
+                      '${widget.bodyShape} body shape.',
                   style: const TextStyle(
                     color: secondary,
                     fontSize: 11,
@@ -520,18 +536,22 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
                 StreamBuilder<List<OutfitItem>>(
                   stream: _outfitsStream,
                   builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
+                    if (snapshot.connectionState ==
+                        ConnectionState.waiting) {
                       return const Padding(
                         padding: EdgeInsets.symmetric(vertical: 35),
                         child: Center(
-                          child: CircularProgressIndicator(color: berry),
+                          child: CircularProgressIndicator(
+                            color: berry,
+                          ),
                         ),
                       );
                     }
 
                     if (snapshot.hasError) {
                       return _messageBox(
-                        'Unable to load recommended outfits. Please try again later.',
+                        'Unable to load recommended outfits. '
+                            'Please try again later.',
                         Icons.error_outline_rounded,
                       );
                     }
@@ -549,7 +569,8 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
 
                     return GridView.builder(
                       shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
+                      physics:
+                      const NeverScrollableScrollPhysics(),
                       itemCount: outfits.length,
                       gridDelegate:
                       const SliverGridDelegateWithFixedCrossAxisCount(
@@ -571,9 +592,13 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
 
                 const Center(
                   child: Text(
-                    'Your body shape is a styling guide, not a limitation.',
+                    'Your body shape is a styling guide, '
+                        'not a limitation.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: secondary, fontSize: 10),
+                    style: TextStyle(
+                      color: secondary,
+                      fontSize: 10,
+                    ),
                   ),
                 ),
               ],
@@ -583,12 +608,18 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
       ),
     );
   }
-  Future<void> _toggleRecommendedFavourite(OutfitItem outfit) async {
+
+  // Save / Remove Recommended Outfit
+  Future<void> _toggleRecommendedFavourite(
+      OutfitItem outfit,
+      ) async {
     final user = FirebaseAuth.instance.currentUser;
 
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please log in to save outfits.')),
+        const SnackBar(
+          content: Text('Please log in to save outfits.'),
+        ),
       );
       return;
     }
@@ -608,8 +639,11 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
         await savedRef.delete();
 
         if (!mounted) return;
+
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Removed from Saved')),
+          const SnackBar(
+            content: Text('Removed from Saved'),
+          ),
         );
       } else {
         await savedRef.set({
@@ -624,18 +658,25 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
         });
 
         if (!mounted) return;
+
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Added to Saved')),
+          const SnackBar(
+            content: Text('Added to Saved'),
+          ),
         );
       }
     } catch (e) {
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not update favourite: $e')),
+        SnackBar(
+          content: Text('Could not update favourite: $e'),
+        ),
       );
     }
   }
 
+  // Recommended Outfit Card - Image Only
   Widget _outfitCard(OutfitItem outfit) {
     final user = FirebaseAuth.instance.currentUser;
 
@@ -649,7 +690,6 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.92),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -660,92 +700,74 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
         ],
       ),
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          Expanded(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                outfit.imageURL.isEmpty
-                    ? const Center(
-                  child: Icon(
-                    Icons.image_not_supported_outlined,
-                    color: secondary,
-                    size: 35,
-                  ),
-                )
-                    : Image.network(
-                  outfit.imageURL,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return const Center(
-                      child: Icon(
-                        Icons.broken_image_outlined,
-                        color: secondary,
-                        size: 35,
-                      ),
-                    );
-                  },
-                ),
-
-                // Favourite button — shown in BOTH page modes.
-                if (user != null)
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: StreamBuilder<
-                        DocumentSnapshot<Map<String, dynamic>>>(
-                      stream: savedRef.snapshots(),
-                      builder: (context, snapshot) {
-                        final isSaved =
-                            snapshot.data?.exists ?? false;
-
-                        return Container(
-                          width: 35,
-                          height: 35,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.95),
-                            shape: BoxShape.circle,
-                          ),
-                          child: IconButton(
-                            padding: EdgeInsets.zero,
-                            onPressed: () {
-                              _toggleRecommendedFavourite(outfit);
-                            },
-                            icon: Icon(
-                              isSaved
-                                  ? Icons.favorite_rounded
-                                  : Icons.favorite_border_rounded,
-                              color: isSaved ? coral : berry,
-                              size: 20,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-              ],
+          // Outfit Image
+          outfit.imageURL.isEmpty
+              ? const Center(
+            child: Icon(
+              Icons.image_not_supported_outlined,
+              color: secondary,
+              size: 35,
             ),
+          )
+              : Image.network(
+            outfit.imageURL,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) {
+              return const Center(
+                child: Icon(
+                  Icons.broken_image_outlined,
+                  color: secondary,
+                  size: 35,
+                ),
+              );
+            },
           ),
-          Padding(
-            padding: const EdgeInsets.all(11),
-            child: Text(
-              outfit.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: espresso,
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
+
+          // Favourite Button
+          if (user != null)
+            Positioned(
+              top: 8,
+              right: 8,
+              child: StreamBuilder<
+                  DocumentSnapshot<Map<String, dynamic>>>(
+                stream: savedRef.snapshots(),
+                builder: (context, snapshot) {
+                  final isSaved =
+                      snapshot.data?.exists ?? false;
+
+                  return Container(
+                    width: 35,
+                    height: 35,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.95),
+                      shape: BoxShape.circle,
+                    ),
+                    child: IconButton(
+                      padding: EdgeInsets.zero,
+                      onPressed: () {
+                        _toggleRecommendedFavourite(outfit);
+                      },
+                      icon: Icon(
+                        isSaved
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                        color: isSaved ? coral : berry,
+                        size: 20,
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
-          ),
         ],
       ),
     );
   }
 
+  // Message Box
   Widget _messageBox(String message, IconData icon) {
     return Container(
       width: double.infinity,
@@ -759,7 +781,11 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
       ),
       child: Column(
         children: [
-          Icon(icon, color: berry, size: 30),
+          Icon(
+            icon,
+            color: berry,
+            size: 30,
+          ),
           const SizedBox(height: 10),
           Text(
             message,
@@ -775,15 +801,27 @@ class _BodyShapeResultPageState extends State<BodyShapeResultPage> {
     );
   }
 
-  Widget _infoRow(IconData icon, String label, String value) {
+  // User Information Row
+  Widget _infoRow(
+      IconData icon,
+      String label,
+      String value,
+      ) {
     return Row(
       children: [
-        Icon(icon, color: berry, size: 19),
+        Icon(
+          icon,
+          color: berry,
+          size: 19,
+        ),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
             label,
-            style: const TextStyle(color: secondary, fontSize: 12),
+            style: const TextStyle(
+              color: secondary,
+              fontSize: 12,
+            ),
           ),
         ),
         Text(
