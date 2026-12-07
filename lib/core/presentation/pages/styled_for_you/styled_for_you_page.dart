@@ -1,3 +1,4 @@
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -21,67 +22,81 @@ class StyledForYouPage extends StatelessWidget {
   static const Color berry = Color(0xFF91475B);
   static const Color espresso = Color(0xFF29211F);
 
+  // Open outfit image in full-screen dialog.
   void _openImage(
       BuildContext context,
       OutfitItem outfit,
       ) {
+    // Get the existing Cubit from StyledForYouPage.
+    final cubit = context.read<StyledForYouCubit>();
+
     showDialog(
       context: context,
       builder: (dialogContext) {
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.all(15),
-          child: Stack(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: InteractiveViewer(
-                  child: Image.network(
-                    outfit.imageURL,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) {
-                      return const SizedBox(
-                        height: 250,
-                        child: Center(
-                          child: Icon(
-                            Icons.broken_image,
-                            color: berry,
-                            size: 40,
+        return BlocProvider.value(
+          value: cubit,
+          child: Dialog(
+            backgroundColor: Colors.transparent,
+            insetPadding: const EdgeInsets.all(15),
+            child: Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: InteractiveViewer(
+                    child: Image.network(
+                      outfit.imageURL,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) {
+                        return const SizedBox(
+                          height: 250,
+                          child: Center(
+                            child: Icon(
+                              Icons.broken_image,
+                              color: berry,
+                              size: 40,
+                            ),
                           ),
-                        ),
-                      );
+                        );
+                      },
+                    ),
+                  ),
+                ),
+
+                // Close button
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: IconButton(
+                    onPressed: () {
+                      Navigator.pop(dialogContext);
                     },
+                    icon: const Icon(
+                      Icons.close,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
-              ),
-              Positioned(
-                top: 8,
-                right: 8,
-                child: IconButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  icon: const Icon(
-                    Icons.close,
-                    color: Colors.white,
+
+                // Save button
+                Positioned(
+                  top: 12,
+                  left: 12,
+                  child: _buildHeartButton(
+                    dialogContext,
+                    outfit,
+                    size: 32,
+                    iconSize: 18,
                   ),
                 ),
-              ),
-              Positioned(
-                top: 12,
-                left: 12,
-                child: _buildHeartButton(
-                  context,
-                  outfit,
-                  size: 32,
-                  iconSize: 18,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
     );
   }
 
+  // Heart button for saving and removing outfits.
   Widget _buildHeartButton(
       BuildContext context,
       OutfitItem outfit, {
@@ -90,10 +105,12 @@ class StyledForYouPage extends StatelessWidget {
       }) {
     return BlocBuilder<StyledForYouCubit, StyledForYouState>(
       buildWhen: (previous, current) {
-        return previous.savedOutfitIds != current.savedOutfitIds;
+        return previous.savedOutfitIds !=
+            current.savedOutfitIds;
       },
       builder: (context, state) {
-        final isSaved = state.savedOutfitIds.contains(outfit.id);
+        final isSaved =
+        state.savedOutfitIds.contains(outfit.id);
 
         return Container(
           width: size,
@@ -110,7 +127,9 @@ class StyledForYouPage extends StatelessWidget {
                   .toggleSaved(outfit);
             },
             icon: Icon(
-              isSaved ? Icons.favorite : Icons.favorite_border,
+              isSaved
+                  ? Icons.favorite
+                  : Icons.favorite_border,
               color: isSaved ? coral : berry,
               size: iconSize,
             ),
@@ -120,22 +139,31 @@ class StyledForYouPage extends StatelessWidget {
     );
   }
 
+  // Category filter chips.
   Widget _buildCategoryFilters(BuildContext context) {
     return BlocBuilder<StyledForYouCubit, StyledForYouState>(
       buildWhen: (previous, current) {
-        return previous.selectedCategory != current.selectedCategory;
+        return previous.selectedCategory !=
+            current.selectedCategory;
       },
       builder: (context, state) {
         return SizedBox(
           height: 46,
           child: ListView.separated(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 18,
+            ),
             scrollDirection: Axis.horizontal,
             itemCount: StyledForYouCubit.categories.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 9),
+            separatorBuilder: (_, _) {
+              return const SizedBox(width: 9);
+            },
             itemBuilder: (context, index) {
-              final category = StyledForYouCubit.categories[index];
-              final isSelected = state.selectedCategory == category;
+              final category =
+              StyledForYouCubit.categories[index];
+
+              final isSelected =
+                  state.selectedCategory == category;
 
               return ChoiceChip(
                 label: Text(category),
@@ -154,7 +182,9 @@ class StyledForYouPage extends StatelessWidget {
                       : const Color(0xFFE6D7D5),
                 ),
                 labelStyle: TextStyle(
-                  color: isSelected ? Colors.white : espresso,
+                  color: isSelected
+                      ? Colors.white
+                      : espresso,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
@@ -170,6 +200,7 @@ class StyledForYouPage extends StatelessWidget {
     );
   }
 
+  // Individual outfit card.
   Widget _buildOutfitCard(
       BuildContext context,
       OutfitItem outfit,
@@ -177,7 +208,9 @@ class StyledForYouPage extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(18),
       child: GestureDetector(
-        onTap: () => _openImage(context, outfit),
+        onTap: () {
+          _openImage(context, outfit);
+        },
         child: Image.network(
           outfit.imageURL,
           fit: BoxFit.cover,
@@ -195,6 +228,7 @@ class StyledForYouPage extends StatelessWidget {
     );
   }
 
+  // Outfit image grid.
   Widget _buildImageGrid(
       BuildContext context,
       List<OutfitItem> outfits,
@@ -212,7 +246,12 @@ class StyledForYouPage extends StatelessWidget {
     }
 
     return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(18, 15, 18, 25),
+      padding: const EdgeInsets.fromLTRB(
+        18,
+        15,
+        18,
+        25,
+      ),
       itemCount: outfits.length,
       gridDelegate:
       const SliverGridDelegateWithFixedCrossAxisCount(
@@ -222,17 +261,23 @@ class StyledForYouPage extends StatelessWidget {
         childAspectRatio: 0.68,
       ),
       itemBuilder: (context, index) {
-        return _buildOutfitCard(context, outfits[index]);
+        return _buildOutfitCard(
+          context,
+          outfits[index],
+        );
       },
     );
   }
 
+  // Loading, error and outfit content.
   Widget _buildOutfitContent(BuildContext context) {
     return BlocBuilder<StyledForYouCubit, StyledForYouState>(
       builder: (context, state) {
         if (state.isLoading) {
           return const Center(
-            child: CircularProgressIndicator(color: berry),
+            child: CircularProgressIndicator(
+              color: berry,
+            ),
           );
         }
 
@@ -258,6 +303,7 @@ class StyledForYouPage extends StatelessWidget {
     );
   }
 
+  // Main page UI.
   Widget _buildPage(BuildContext context) {
     return BlocListener<StyledForYouCubit, StyledForYouState>(
       listenWhen: (previous, current) {
@@ -266,10 +312,14 @@ class StyledForYouPage extends StatelessWidget {
       },
       listener: (context, state) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(state.message!)),
+          SnackBar(
+            content: Text(state.message!),
+          ),
         );
 
-        context.read<StyledForYouCubit>().clearMessage();
+        context
+            .read<StyledForYouCubit>()
+            .clearMessage();
       },
       child: FashionBackground(
         overlayOpacity: 0.88,
@@ -279,12 +329,20 @@ class StyledForYouPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Page header
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 15, 20, 8),
+                  padding: const EdgeInsets.fromLTRB(
+                    12,
+                    15,
+                    20,
+                    8,
+                  ),
                   child: Row(
                     children: [
                       IconButton(
-                        onPressed: () => Navigator.pop(context),
+                        onPressed: () {
+                          Navigator.pop(context);
+                        },
                         icon: const Icon(
                           Icons.arrow_back_ios_new_rounded,
                           color: berry,
@@ -303,8 +361,12 @@ class StyledForYouPage extends StatelessWidget {
                     ],
                   ),
                 ),
+
+                // Subtitle
                 const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 20),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 20,
+                  ),
                   child: Text(
                     'Discover outfits that match your style.',
                     style: TextStyle(
@@ -313,9 +375,15 @@ class StyledForYouPage extends StatelessWidget {
                     ),
                   ),
                 ),
+
                 const SizedBox(height: 17),
+
+                // Category filters
                 _buildCategoryFilters(context),
+
                 const SizedBox(height: 8),
+
+                // Outfit grid
                 Expanded(
                   child: _buildOutfitContent(context),
                 ),
@@ -338,15 +406,19 @@ class StyledForYouPage extends StatelessWidget {
         );
 
         if (initialCategory != null &&
-            StyledForYouCubit.categories.contains(initialCategory)) {
+            StyledForYouCubit.categories
+                .contains(initialCategory)) {
           cubit.selectCategory(initialCategory!);
         }
 
         cubit.loadOutfits(gender);
+
         return cubit;
       },
       child: Builder(
-        builder: (context) => _buildPage(context),
+        builder: (context) {
+          return _buildPage(context);
+        },
       ),
     );
   }
