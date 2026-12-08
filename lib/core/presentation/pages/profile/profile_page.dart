@@ -1,8 +1,9 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+
+import 'package:untitled/core/presentation/pages/profile/pages/personal_information_page.dart';
 
 import '../auth/cubit/auth_cubit.dart';
 import '../auth/cubit/auth_state.dart';
@@ -23,6 +24,18 @@ class _ProfilePageState extends State<ProfilePage> {
   static const Color dustyRose = Color(0xFFD7AAA5);
   static const Color ivory = Color(0xFFFFFAF5);
   static const Color softRose = Color(0xFFF7E9E7);
+
+  Future<void> _openEditInformation() async {
+    await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const PersonalInformationPage(),
+      ),
+    );
+
+    // AuthCubit emits updated data after a successful save.
+    // BlocConsumer rebuilds this page automatically.
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -95,26 +108,55 @@ class _ProfilePageState extends State<ProfilePage> {
   // ================= HEADER =================
 
   Widget _buildHeader() {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Text(
-          'MY ACCOUNT',
-          style: TextStyle(
-            fontSize: 10,
-            letterSpacing: 2.5,
-            fontWeight: FontWeight.w800,
-            color: berry,
+        const Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'MY ACCOUNT',
+                style: TextStyle(
+                  fontSize: 10,
+                  letterSpacing: 2.5,
+                  fontWeight: FontWeight.w800,
+                  color: berry,
+                ),
+              ),
+              SizedBox(height: 5),
+              Text(
+                'My Profile',
+                style: TextStyle(
+                  fontSize: 29,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.8,
+                  color: espresso,
+                ),
+              ),
+            ],
           ),
         ),
-        SizedBox(height: 5),
-        Text(
-          'My Profile',
-          style: TextStyle(
-            fontSize: 29,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.8,
-            color: espresso,
+
+        const SizedBox(width: 8),
+
+        TextButton.icon(
+          onPressed: _openEditInformation,
+          style: TextButton.styleFrom(
+            foregroundColor: berry,
+            padding: const EdgeInsets.symmetric(
+              horizontal: 8,
+              vertical: 9,
+            ),
+            minimumSize: Size.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          icon: const Icon(
+            Icons.edit_outlined,
+            size: 25,
+          ),
+          label: const Text(
+            '',
           ),
         ),
       ],
@@ -129,9 +171,6 @@ class _ProfilePageState extends State<ProfilePage> {
     String? photoUrl,
     required bool isUploadingPhoto,
   }) {
-    const double avatarSize = 104;
-    const double cameraSize = 34;
-
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(22),
@@ -158,19 +197,19 @@ class _ProfilePageState extends State<ProfilePage> {
         children: [
           Row(
             children: [
+
               GestureDetector(
                 onTap: isUploadingPhoto ? null : _pickProfilePhoto,
                 child: Stack(
-                  clipBehavior: Clip.none,
                   children: [
                     Container(
-                      width: avatarSize,
-                      height: avatarSize,
+                      width: 76,
+                      height: 76,
                       decoration: BoxDecoration(
                         color: ivory,
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: ivory,
+                          color: ivory.withValues(alpha: 0.8),
                           width: 3,
                         ),
                       ),
@@ -178,42 +217,34 @@ class _ProfilePageState extends State<ProfilePage> {
                         child: photoUrl != null && photoUrl.isNotEmpty
                             ? Image.network(
                           photoUrl,
-                          width: avatarSize,
-                          height: avatarSize,
+                          width: 76,
+                          height: 76,
                           fit: BoxFit.cover,
-                          loadingBuilder: (
-                              context,
-                              child,
-                              progress,
-                              ) {
+                          loadingBuilder: (context, child, progress) {
                             if (progress == null) return child;
 
                             return const Center(
                               child: SizedBox(
-                                width: 25,
-                                height: 25,
+                                width: 22,
+                                height: 22,
                                 child: CircularProgressIndicator(
-                                  strokeWidth: 2.5,
+                                  strokeWidth: 2,
                                   color: berry,
                                 ),
                               ),
                             );
                           },
-                          errorBuilder: (
-                              context,
-                              error,
-                              stackTrace,
-                              ) {
+                          errorBuilder: (context, error, stackTrace) {
                             return const Icon(
                               Icons.person_rounded,
-                              size: 55,
+                              size: 40,
                               color: berry,
                             );
                           },
                         )
                             : const Icon(
                           Icons.person_rounded,
-                          size: 55,
+                          size: 40,
                           color: berry,
                         ),
                       ),
@@ -223,26 +254,19 @@ class _ProfilePageState extends State<ProfilePage> {
                       bottom: 0,
                       right: 0,
                       child: Container(
-                        width: cameraSize,
-                        height: cameraSize,
+                        width: 25,
+                        height: 25,
                         decoration: BoxDecoration(
                           color: coral,
                           shape: BoxShape.circle,
                           border: Border.all(
                             color: ivory,
-                            width: 2.5,
+                            width: 2,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: espresso.withValues(alpha: 0.15),
-                              blurRadius: 5,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
                         ),
                         child: isUploadingPhoto
                             ? const Padding(
-                          padding: EdgeInsets.all(7),
+                          padding: EdgeInsets.all(5),
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
                             color: Colors.white,
@@ -250,7 +274,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         )
                             : const Icon(
                           Icons.camera_alt_rounded,
-                          size: 17,
+                          size: 13,
                           color: Colors.white,
                         ),
                       ),
@@ -467,8 +491,6 @@ class _ProfilePageState extends State<ProfilePage> {
       color: dustyRose.withValues(alpha: 0.25),
     );
   }
-
-  // ================= PROFILE PHOTO PICKER =================
 
   Future<void> _pickProfilePhoto() async {
     if (context.read<AuthCubit>().state.isUploadingPhoto) {
