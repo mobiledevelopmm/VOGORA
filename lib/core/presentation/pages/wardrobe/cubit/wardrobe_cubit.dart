@@ -27,13 +27,44 @@ class WardrobeCubit extends Cubit<WardrobeState> {
         _picker = picker ?? ImagePicker(),
         super(const WardrobeState.initial());
 
-  // Select Shirt or Pants.
+  // Normalize category names.
+  String _normalizeCategory(String category) {
+    final value = category.trim().toLowerCase();
+
+    if (value == 'pants' || value == 'pant') {
+      return 'Pant';
+    }
+
+    if (value == 'shirt' || value == 'shirts') {
+      return 'Shirt';
+    }
+
+    return category;
+  }
+
+  // Select Shirt or Pant.
   void selectCategory(String category) {
-    if (category != 'Shirt' && category != 'Pants') return;
+    if (state.isLoadingMatching) return;
+
+    final normalizedCategory = _normalizeCategory(category);
+
+    if (normalizedCategory != 'Shirt' &&
+        normalizedCategory != 'Pant') {
+      return;
+    }
+
+    if (state.selectedCategory == normalizedCategory) return;
 
     emit(
-      WardrobeState.initial().copyWith(
-        selectedCategory: category,
+      state.copyWith(
+        selectedCategory: normalizedCategory,
+        selectedImage: null,
+        matchingClothes: [],
+        errorMessage: null,
+        successMessage: null,
+        detectedCategory: null,
+        awaitingCategoryConfirmation: false,
+        isLoadingMatching: false,
       ),
     );
   }
@@ -73,12 +104,12 @@ class WardrobeCubit extends Cubit<WardrobeState> {
 
       if (isClosed) return;
 
-      final detectedCategory =
+      final detectedResult =
       await _classifier.classifyImage(imageFile);
 
       if (isClosed) return;
 
-      if (detectedCategory == null) {
+      if (detectedResult == null) {
         emit(
           state.copyWith(
             isLoadingMatching: false,
@@ -88,7 +119,11 @@ class WardrobeCubit extends Cubit<WardrobeState> {
         return;
       }
 
-      // Check whether the detected category matches the selection.
+      // Normalize AI result: Pants becomes Pant.
+      final detectedCategory =
+      _normalizeCategory(detectedResult);
+
+      // Check whether detected category matches selection.
       if (detectedCategory != state.selectedCategory) {
         emit(
           state.copyWith(
@@ -101,6 +136,7 @@ class WardrobeCubit extends Cubit<WardrobeState> {
         return;
       }
 
+      // Load matching clothes.
       await _fetchMatchingClothes(
         gender: gender,
         category: state.selectedCategory,
@@ -150,7 +186,7 @@ class WardrobeCubit extends Cubit<WardrobeState> {
 
     emit(
       state.copyWith(
-        selectedCategory: detectedCategory,
+        selectedCategory: _normalizeCategory(detectedCategory),
         awaitingCategoryConfirmation: false,
         detectedCategory: null,
         isLoadingMatching: true,
@@ -160,7 +196,7 @@ class WardrobeCubit extends Cubit<WardrobeState> {
 
     await _fetchMatchingClothes(
       gender: gender,
-      category: detectedCategory,
+      category: _normalizeCategory(detectedCategory),
     );
   }
 
@@ -172,7 +208,7 @@ class WardrobeCubit extends Cubit<WardrobeState> {
     try {
       final clothes = await _wardrobeService.getMatchingClothes(
         gender: gender,
-        uploadedCategory: category,
+        uploadedCategory: _normalizeCategory(category),
       );
 
       if (isClosed) return;
