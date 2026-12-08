@@ -162,9 +162,7 @@ class _PersonalInformationPageState
                           const SizedBox(height: 35),
 
                           _buildSaveButton(),
-                          const SizedBox(height: 10),
 
-                          _buildCancelButton(),
                         ],
                       ),
                     ),
@@ -624,28 +622,5 @@ class _PersonalInformationPageState
     );
   }
 
-  // CANCEL BUTTON
-  Widget _buildCancelButton() {
-    return SizedBox(
-      width: double.infinity,
-      height: 46,
-      child: TextButton(
-        onPressed: _isSaving
-            ? null
-            : () {
-          _dismissKeyboard();
-          Navigator.pop(context, false);
-        },
-        child: const Text(
-          'CANCEL',
-          style: TextStyle(
-            color: berry,
-            fontSize: 11,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.5,
-          ),
-        ),
-      ),
-    );
-  }
+
 }
