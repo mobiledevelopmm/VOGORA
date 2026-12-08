@@ -8,7 +8,6 @@ import '../auth/cubit/auth_cubit.dart';
 import '../auth/widgets/fashion_background.dart';
 import 'cubit/wardrobe_cubit.dart';
 
-
 class WardrobePage extends StatelessWidget {
   const WardrobePage({super.key});
 
@@ -27,6 +26,7 @@ class _WardrobeView extends StatelessWidget {
   static const Color darkBrown = Color(0xFF29211F);
   static const Color berry = Color(0xFF8D5365);
   static const Color softPink = Color(0xFFF2E5E8);
+  static const Color cream = Color(0xFFFFFCF8);
 
   // Pick image from camera or gallery.
   Future<void> _pickImage(
@@ -70,53 +70,151 @@ class _WardrobeView extends StatelessWidget {
       BuildContext context,
       String detectedCategory,
       ) async {
+    // Display Pant instead of Pants in the UI.
+    final displayCategory = detectedCategory.toLowerCase() == 'pants'
+        ? 'Pant'
+        : detectedCategory;
+
     final result = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
+      barrierColor: Colors.black54,
       builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text(
-            'Check Your Selection',
-            style: TextStyle(
-              color: darkBrown,
-              fontWeight: FontWeight.bold,
-            ),
+        return Dialog(
+          backgroundColor: cream,
+          elevation: 8,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 28,
+            vertical: 24,
           ),
-          content: Text(
-            'This photo looks like $detectedCategory.\n\n'
-                'Would you like to switch to $detectedCategory?',
-            style: const TextStyle(color: darkBrown),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(28),
           ),
-          actions: [
-            Row(
-              children: [
-                Expanded(
-                  child: TextButton(
-                    onPressed: () {
-                      Navigator.pop(dialogContext, false);
-                    },
-                    child: const Text(
-                      'Cancel',
-                      style: TextStyle(color: darkBrown),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 22),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: const BoxDecoration(
+                      color: softPink,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.checkroom_rounded,
+                      color: berry,
+                      size: 34,
                     ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: berry,
-                      foregroundColor: Colors.white,
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Check Your Selection',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.bold,
+                      color: darkBrown,
                     ),
-                    onPressed: () {
-                      Navigator.pop(dialogContext, true);
-                    },
-                    child: Text('Switch to $detectedCategory'),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 16),
+                  RichText(
+                    textAlign: TextAlign.center,
+                    text: TextSpan(
+                      style: const TextStyle(
+                        fontSize: 16,
+                        height: 1.5,
+                        color: darkBrown,
+                      ),
+                      children: [
+                        const TextSpan(
+                          text: 'This photo looks like ',
+                        ),
+                        TextSpan(
+                          text: displayCategory,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: berry,
+                          ),
+                        ),
+                        const TextSpan(text: '.'),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Would you like to use $displayCategory?',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.4,
+                      color: darkBrown.withValues(alpha: 0.75),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextButton(
+                          onPressed: () {
+                            Navigator.pop(dialogContext, false);
+                          },
+                          style: TextButton.styleFrom(
+                            foregroundColor: darkBrown,
+                            minimumSize: const Size(0, 48),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: const Text(
+                            'Cancel',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () {
+                            Navigator.pop(dialogContext, true);
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: berry,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            minimumSize: const Size(0, 48),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'Use $displayCategory',
+                              maxLines: 1,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ],
+          ),
         );
       },
     );
@@ -518,7 +616,7 @@ class _WardrobeView extends StatelessWidget {
                       children: [
                         _categoryButton(context, state, 'Shirt'),
                         const SizedBox(width: 12),
-                        _categoryButton(context, state, 'Pants'),
+                        _categoryButton(context, state, 'Pant'),
                       ],
                     ),
                     const SizedBox(height: 18),
@@ -527,8 +625,8 @@ class _WardrobeView extends StatelessWidget {
                     _sectionTitle(
                       'Matching Clothes',
                       state.selectedCategory == 'Shirt'
-                          ? 'Pants to match your shirt.'
-                          : 'Shirts to match your pants.',
+                          ? 'Pant to match your shirt.'
+                          : 'Shirt to match your pant.',
                     ),
                     const SizedBox(height: 14),
                     _buildMatchingClothes(state),
