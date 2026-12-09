@@ -38,6 +38,7 @@ dev_dependencies:
   freezed: ^3.2.5
   injectable_generator: ^2.7.0
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 
 flutter:
@@ -67,3 +68,11 @@ flutter_native_splash:
   android_12:
     color: "#FF5E62"
     fullscreen: true
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/vogora_icon.png"
+  min_sdk_android: 21
+  adaptive_icon_background: "#FF5E62"
+  adaptive_icon_foreground: "assets/images/vogora_icon.png"
