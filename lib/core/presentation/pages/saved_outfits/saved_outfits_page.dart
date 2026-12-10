@@ -413,9 +413,10 @@ class _SavedOutfitsPageState extends State<SavedOutfitsPage> {
                 child: Text(
                   'Saved',
                   style: TextStyle(
-                    fontSize: 30,
-                    fontWeight: FontWeight.w800,
-                    color: espresso,
+                    fontSize: 25,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 3,
+                    color: berry,
                   ),
                 ),
               ),

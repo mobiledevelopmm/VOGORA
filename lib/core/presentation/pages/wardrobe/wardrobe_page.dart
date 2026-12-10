@@ -593,9 +593,10 @@ class _WardrobeView extends StatelessWidget {
                     const Text(
                       'My Wardrobe',
                       style: TextStyle(
-                        fontSize: 27,
-                        fontWeight: FontWeight.bold,
-                        color: darkBrown,
+                        fontSize: 25,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 3,
+                        color: berry,
                       ),
                     ),
                     const SizedBox(height: 6),

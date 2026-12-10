@@ -128,10 +128,10 @@ class _ProfilePageState extends State<ProfilePage> {
               Text(
                 'My Profile',
                 style: TextStyle(
-                  fontSize: 29,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.8,
-                  color: espresso,
+                  fontSize: 25,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 3,
+                  color: berry,
                 ),
               ),
             ],
