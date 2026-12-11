@@ -11,6 +11,8 @@ import 'package:untitled/core/presentation/pages/profile/profile_page.dart';
 import 'package:untitled/core/presentation/pages/saved_outfits/saved_outfits_page.dart';
 import 'package:untitled/core/presentation/pages/wardrobe/wardrobe_page.dart';
 
+import '../di/injection.dart';
+
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
 
@@ -29,11 +31,10 @@ class _MainScreenState extends State<MainScreen> {
 
     _pages = [
       BlocProvider(
-        create: (context) => HomeCubit(
-          OutfitService(FirebaseFirestore.instance),
-        )..loadOutfits(
-          context.read<AuthCubit>().state.userGender ?? 'Female',
-        ),
+        create: (context) => getIt<HomeCubit>()
+          ..loadOutfits(
+            context.read<AuthCubit>().state.userGender ?? 'Female',
+          ),
         child: HomePage(onOpenProfile: _openProfile),
       ),
       const WardrobePage(),

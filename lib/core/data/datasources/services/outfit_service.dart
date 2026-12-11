@@ -3,9 +3,11 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'package:injectable/injectable.dart';
 
 import '../../models/outfit_item_model.dart';
 
+@lazySingleton
 class OutfitService {
   final FirebaseFirestore _firestore;
 

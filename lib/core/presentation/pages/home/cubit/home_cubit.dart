@@ -2,11 +2,13 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:injectable/injectable.dart';
 
 import '../../../../data/datasources/services/outfit_service.dart';
 import '../../../../data/models/outfit_item_model.dart';
 import 'home_state.dart';
 
+@injectable
 class HomeCubit extends Cubit<HomeState> {
   final OutfitService _outfitService;
 
